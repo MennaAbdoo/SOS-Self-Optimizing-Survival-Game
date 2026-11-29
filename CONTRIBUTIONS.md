@@ -29,6 +29,12 @@
 | 2026-11-27 | Menna Abdo | Testing | Environment, state encoder, BaseAgent, and final validation tests — 84 tests passed | `4123602`, `7729ef9`, `0343c0d`, `197be1e` | Completed |
 | 2026-11-27 | Menna Abdo | Project Management | Alignment of all five issues with mandatory shared contracts | Issues #1–#5 | Completed |
 | — | Menna Abdo | Documentation / Presentation | Final report and presentation contributions | Issue #1 | Pending |
+| — | Menna Osama | Research / Design | Studied policy-gradient methods and designed the tabular REINFORCE policy, Monte Carlo return calculation, and episode gradient update | [Issue #4](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/4) · [Planned design section](docs/algorithm_design.md) | Completed |
+| — | Menna Osama | Implementation | Implemented stable softmax and seeded stochastic action selection, discounted returns, gradient ascent, episode training and logging, and validated model persistence | [Issue #4](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/4) · [REINFORCE agent](agents/reinforce.py) | Completed |
+| — | Menna Osama | Implementation | Implemented shared reward, success, timing, learning-curve, convergence, and run aggregation metrics | [Issue #4](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/4) · [Metrics module](evaluation/metrics.py) | Completed |
+| — | Menna Osama | Testing / Validation | Added 153 REINFORCE and 191 metrics tests and corrected numerical and input validation issues. Verified 428 passing tests, including 84 existing foundation tests. | [Issue #4](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/4) · [Agent tests](tests/test_reinforce.py) · [Metrics tests](tests/test_metrics.py) | Completed |
+| — | Menna Osama | Analysis | Reviewed repository and integration readiness, verified per-seed compatibility with published Q-Learning logs, and identified the shared batch ID aggregation mismatch | [Issue #4](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/4) · [Planned integration notes](docs/algorithm_design.md) | Completed |
+| 2026-11-30 | Menna Osama | Documentation | Prepared the local REINFORCE methodology and metrics draft with equations, pseudocode, complexity analysis, verification evidence, and pending integration decisions. Incorporation into the shared algorithm design is pending. | [Issue #4](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/4) · [Intended documentation destination](docs/algorithm_design.md) | Completed |
 
 ## Code Review Log
 
@@ -43,7 +49,7 @@
 | Menna Abdo | Completed | Completed | Completed | In Progress | In Progress | Pending |
 | Maryam | Pending | Pending | Pending | Pending | Pending | Pending |
 | Mennatullah | Pending | Pending | Pending | Pending | Pending | Pending |
-| Menna Osama | Pending | Pending | Pending | Pending | Pending | Pending |
+| Menna Osama | Completed | Completed | Completed | In Progress | In Progress | Pending |
 | Catherine | Pending | Pending | Pending | Pending | Pending | Pending |
 
 ## Contribution Guidelines
