@@ -148,3 +148,176 @@ ALGORITHM Q_LEARNING(env, n_states, n_actions, gamma, alpha, eps_start, eps_min,
 | `epsilon_decay` | `0.995` | `0.995` | Smooth exploration-exploitation balance (~920 episodes to reach $\varepsilon_{\min}$) |
 
 Trained models are saved in NumPy `.npz` format (`q_table` plus scalar metadata) and validated upon `load(path)` for file existence, key presence, exact shape `(392, 4)`, and finite numerical entries.
+
+---
+
+## REINFORCE
+
+- **Responsible Member** Menna Osama (S04)
+- **Implementation Module** `agents/reinforce.py` (`ReinforceAgent`)
+- **Algorithm Identifier** `reinforce`
+- **Learning Paradigm** Model-free, on-policy Monte Carlo policy gradient
+
+### 1. Problem Formulation and Policy
+
+REINFORCE improves a parameterized policy by estimating the gradient of its expected return from episodes sampled under that policy. The agent learns directly from GridWorld interactions. The discrete state and action spaces allow one row of action logits per state. The shared state encoder assigns $s=(7\,\mathrm{row}+\mathrm{col})\times 8+\mathrm{battery\_mask}$, where the three-bit mask records collected batteries. The zero-initialized `float64` table $\theta$ has shape $392\times4$ with the shared defaults. It retains every allocated state ID, including IDs for walls and unreachable states. Action IDs 0, 1, 2, and 3 represent left, down, right, and up. [Agent implementation](../agents/reinforce.py) · [Environment design](environment_design.md)
+
+For a state $s$, the policy uses max-shifted softmax with $m_s=\max_b\theta_{s,b}$.
+
+$$
+\pi_\theta(a\mid s)=
+\frac{\exp(\theta_{s,a}-m_s)}{\sum_b\exp(\theta_{s,b}-m_s)}.
+$$
+
+The shift preserves the distribution and prevents positive exponential overflow. Initially each action has probability $1/4$. During training, `select_action(state, deterministic=False)` samples from the state row using a NumPy generator initialized with the agent seed. Deterministic evaluation chooses the maximum logit and resolves ties to the smallest action ID, without consuming a random draw.
+
+### 2. Episode Returns and Policy Gradient
+
+Each episode starts with `env.reset()`. At step $t$, the agent samples $a_t$, calls `env.step(a_t)`, and records the pre-action state $s_t$, sampled action $a_t$, and observed reward $r_{t+1}$. It advances to the returned state and stops on goal termination or time-limit truncation. GridWorld allows 100 attempted actions by default, including collisions. The final observed reward contributes in either case.
+
+For a trajectory of length $T$, the discounted objective and reward-to-go are
+
+$$
+J(\theta)=\mathbb E_{\tau\sim\pi_\theta}
+\left[\sum_{t=0}^{T-1}\gamma^t r_{t+1}\right],
+\qquad
+G_t=\sum_{k=t}^{T-1}\gamma^{k-t}r_{k+1}.
+$$
+
+The implementation computes $G_t=r_{t+1}+\gamma G_{t+1}$ backward from $G_T=0$ for either ending. The update uses the observed return without bootstrapping. The episode log separately records the undiscounted sum of observed rewards.
+
+Differentiating the log probability of a trajectory gives a sum of policy score terms $\nabla_\theta\log\pi_\theta(a_t\mid s_t)$, since the environment dynamics are independent of $\theta$. Rewards observed before action $a_t$ have zero expected contribution to its score term. Removing those rewards leaves $\sum_{k=t}^{T-1}\gamma^k r_{k+1}=\gamma^tG_t$. Differentiating the log-softmax for action $a_t$ gives the one-hot vector for that action minus the row's probability vector. The resulting episode estimate and ascent update are
+
+$$
+D_{s,:}=\sum_{t=0}^{T-1}\mathbf{1}[s_t=s]\,
+        \gamma^tG_t\bigl(\mathbf e_{a_t}-\pi_\theta(\cdot\mid s_t)\bigr),
+\qquad
+\theta_{\mathrm{candidate}}=\theta+\alpha D .
+$$
+
+Here $\mathbf e_{a_t}$ is the one-hot vector and $\alpha$ is the learning rate. The outer $\gamma^t$ discounts from the episode start, and $G_t$ discounts relative to the current action. Repeated visits accumulate in the same gradient row using the pre-update policy. The agent checks trajectory lengths, indices, and finite values, then applies the candidate once after validating the table and its update norm. [Return calculation and policy update](../agents/reinforce.py)
+
+### 3. Training Pseudocode
+
+~~~text
+Initialize the agent's zero logit table and seeded RNG
+
+TRAIN(env, episodes, run_id):
+    Validate episode count
+    Start cumulative timer and initialize empty history
+    For each episode index from 1 through episodes:
+        Reset env and start an empty trajectory
+        Repeat:
+            Sample an action from the current state's softmax probabilities
+            Step env and receive next state, reward, ending flags, and info
+            Store the pre-action state, action, and reward
+            Advance to the next state
+        Until terminated or truncated
+
+        Compute reward-to-go backward from zero continuation
+        Sum the observed rewards without discounting
+        Initialize a zero gradient table
+        For each stored transition t:
+            Accumulate gamma^t * G[t] * (one_hot(action) - probabilities)
+            in the visited row using the pre-update table
+        Form the candidate table using the learning rate
+        Compute the L2 norm of the represented candidate-minus-current change
+        Validate the candidate and the norm, then replace the table
+        Append the episode record to history
+    Return history
+~~~
+
+### 4. Configuration, Training Records, and Persistence
+
+| Setting | Configured default | Purpose |
+|---|---:|---|
+| `NUM_STATES` and `NUM_ACTIONS` | 392 and 4 | Dimensions of the policy table |
+| `GAMMA` | 0.9 | Discount factor for the objective and reward-to-go |
+| `REINFORCE_LEARNING_RATE` | 0.01 | Scale of each episode gradient update |
+| `TRAIN_EPISODES` | 5,000 | Default episode budget |
+| `SEED` | 42 | Initial state of the agent's action-sampling generator |
+| `MAX_STEPS` | 100 | Maximum action attempts per GridWorld episode |
+
+`train(env, episodes=TRAIN_EPISODES, **kwargs)` returns one dictionary per episode. These are configured defaults, with experiment tuning pending. [Configuration](../config.py) · [Training log interface](interfaces.md)
+
+| Fields | Meaning |
+|---|---|
+| `algorithm`, `run_id`, `seed` | `reinforce`, the caller's run ID or `None`, and the agent seed |
+| `progress_unit`, `progress_index` | `episode` and the one-based episode index |
+| `episode_reward`, `episode_steps`, `success` | Undiscounted reward sum, attempted actions, and `info["success"]` with `terminated` as the fallback |
+| `training_time_seconds` | Cumulative elapsed seconds since the start of the training call, measured with `perf_counter()` |
+| `policy_update_norm` | L2 norm of the actual floating-point change in logits |
+| `convergence_delta` | `None` pending a shared convergence definition |
+
+`save(path)` writes `theta`, `n_states`, and `n_actions` to a new explicit `.npz` path. The caller creates the parent directory. Saving requires the correct shape and finite real values exactly representable in `float64`, and exclusive creation protects an existing file. `load(path)` uses `allow_pickle=False` and validates the archive keys, dimension metadata, table shape, and finite real values before replacing the table. The restored logits preserve deterministic greedy behavior. Exact stochastic continuation would require restoring RNG state, which the archive omits. [Model persistence](../agents/reinforce.py)
+
+### 5. Complexity and Limitations
+
+Let $S$ be the allocated state count, $A$ the action count, $E$ the number of episodes, $T_e$ the length of episode $e$, and $T_{\max}$ the longest episode. With constant-time steps on the fixed GridWorld map, sampling and gradient accumulation both cost $O(T_e A)$ per episode. The backward return pass costs $O(T_e)$. Initializing the gradient and forming, validating, measuring, and applying the candidate require full-table operations at $O(SA)$ per episode. Total training time is $O(ESA+A\sum_e T_e)$ and peak space is $O(SA+T_{\max}+E)$ including the returned history.
+
+The Monte Carlo estimate can have high variance and depends on complete episodes. Its behavior depends on the learning rate, discount factor, and sampled trajectories. The tabular policy has independent state rows and cannot generalize through shared parameters. A small parameter update gives evidence of limited movement for one episode, and establishing convergence or optimality requires separate evidence.
+
+## Evaluation Metrics
+
+The functions in `evaluation/metrics.py` consume typed records and return new summaries without mutating caller inputs. Supported algorithm IDs are `policy_iteration`, `q_learning`, and `reinforce`. Training rows in one call must share `algorithm`, `run_id`, `seed`, and `progress_unit`, with consecutive one-based `progress_index` values in input order. Standalone training accepts `run_id=None`. The module accepts `episode` for Q-Learning and REINFORCE and `iteration` or `sweep` for Policy Iteration. [Metrics implementation](../evaluation/metrics.py) · [Shared log schemas](interfaces.md)
+
+### 1. Reward, Timing, and Learning Curves
+
+| Function | Inputs and output |
+|---|---|
+| `sum_rewards(rewards)` | Finite real reward observations in the supplied iterable. Returns $\sum_i r_i$ in undiscounted reward units or `None` for empty input. |
+| `total_training_time(records)` | Training rows for one run. Returns the final cumulative `training_time_seconds` in seconds. Available timestamps must be finite, nonnegative, and nondecreasing. Missing intermediate timestamps are allowed. An empty log or missing final timestamp returns `None`. |
+| `moving_episode_metrics(records, window)` | Episode training rows and a positive integer window. Returns one point per complete trailing window with run metadata, the ending progress index, `moving_mean_episode_reward`, and `moving_success_rate_percent`. |
+| `convergence_diagnostics(records)` | Training rows for one run. Returns points with metadata, the native progress axis, `convergence_delta`, and applicable algorithm diagnostics. Empty input yields an empty list. Missing diagnostics remain `None`. |
+
+For a window of size $w$ ending at episode $i$, let $R_j$ denote the recorded episode reward and $I_j$ be one for success and zero for failure. The first point is at $i=w$.
+
+$$
+\overline R_{i,w}=\frac{1}{w}\sum_{j=i-w+1}^{i}R_j,
+\qquad
+p_{i,w}=\frac{100}{w}\sum_{j=i-w+1}^{i}I_j.
+$$
+
+A missing observation makes only its corresponding metric `None` within the window. Empty logs, Policy Iteration planning rows, and windows longer than the episode history yield no curve. For convergence diagnostics, Policy Iteration emits `evaluation_sweeps` and `policy_stable`, Q-Learning emits `epsilon` and `mean_abs_td_error`, and REINFORCE emits `policy_update_norm`. Each uses its native units and progress axis.
+
+### 2. Per-Run Evaluation Summaries
+
+`summarize_evaluation(records, *, training_records=None, mode=None, configuration_id=None)` summarizes one trained model's completed episodes. Required fields are `algorithm`, `run_id`, `seed`, `episode`, `total_reward`, `steps`, `success`, `batteries_collected`, `hazard_encounters`, `terminated`, and `truncated`. Run identity must match across rows, and the run ID must be a nonempty string. Evaluation rows may arrive out of order if their episode numbers are unique and cover 1 through $N$, the number of rows. The optional training log, if nonempty, must match the same algorithm, run ID, and seed.
+
+The output includes the run identity and provenance, plus the following fields. Here $R_i$ is the recorded undiscounted reward.
+
+| Output fields | Calculation and units |
+|---|---|
+| `episode_count` | $N$ completed episodes |
+| `total_reward`, `mean_episode_reward` | $\sum_i R_i$ and $\overline R=\sum_iR_i/N$, in reward units |
+| `episode_reward_sample_std` | $\sqrt{\sum_i(R_i-\overline R)^2/(N-1)}$ in reward units, or `None` for one episode |
+| `successful_episodes`, `success_rate_percent` | Number of successes and 100 times that count divided by $N$ |
+| `mean_episode_steps`, `mean_successful_episode_steps` | Mean attempted actions across all episodes and across successful episodes, respectively. The second is `None` when there are zero successes. |
+| `mean_batteries_collected`, `mean_hazard_encounters` | Recorded event totals divided by $N$, in events per episode |
+| `terminated_episodes`, `terminated_rate_percent` | Number of goal terminations and 100 times that count divided by $N$ |
+| `truncated_episodes`, `truncated_rate_percent` | Number of timeouts and 100 times that count divided by $N$ |
+| `total_training_time_seconds` | Final cumulative seconds from the matching training log, or `None` when unavailable |
+
+The function validates finite rewards, integer counts, and Booleans. Each row must have exactly one ending flag, with success matching termination. The action count must be within the GridWorld limit, and a truncated episode must reach that limit. Battery collection is capped by `NUM_BATTERIES`. Battery, hazard, and goal-entry events must fit within the action count. An empty input returns `None`. Standalone summaries can omit both provenance fields. When supplied, `mode` must be `validation` or `final` and `configuration_id` must be a nonempty string.
+
+### 3. Across-Run Aggregation
+
+`aggregate_runs(summaries)` takes per-run summaries sharing an `algorithm`, explicit `mode`, and `configuration_id`. Within a group, each `run_id` and each seed must be unique. The result contains the grouping metadata, `run_count`, and a nested `metrics` mapping with `mean`, `sample_std`, and `n_runs` for each metric. Counts must be integers and percentage values must be in $[0,100]$. Available observations must be finite, and reward totals and means may be negative.
+
+For the $n$ contributing run values $x_i$, each run has equal weight regardless of its evaluation episode count.
+
+$$
+\overline x=\frac{1}{n}\sum_{i=1}^{n}x_i,
+\qquad
+s_x=\sqrt{\frac{\sum_{i=1}^{n}(x_i-\overline x)^2}{n-1}}.
+$$
+
+`n_runs` excludes `None` observations and includes measured zeros. Both statistics are `None` at $n=0$. At $n=1$, only the mean is defined. An empty summary iterable yields `None`. Within-run reward variability describes episodes of one trained model. Across-run variability describes differences between independently trained models. Standard deviations of percentages are expressed in percentage points.
+
+### Integration Assumptions
+
+The pipeline must normalize raw CSV inputs into typed records and use consistent metric units and configuration identifiers. The current aggregator rejects shared batch run IDs even across distinct seeds. The integration team still needs to agree whether to use distinct run IDs or identify independently trained models by `(algorithm, run_id, seed)`. The shared experiment conventions, full REINFORCE training runs, and comparative evaluation remain pending. Maryam owns final system integration and comparative experiments. [Shared interfaces](interfaces.md)
+
+### Testing and Verification
+
+The verified post-merge regression suite passed **469 tests**, including **153 REINFORCE tests** and **191 evaluation metrics tests**. The tests cover gradient and return calculations, policy persistence, input validation, missing values, and aggregation. The totals measure software verification. Final experimental performance remains pending. [REINFORCE tests](../tests/test_reinforce.py) · [Evaluation metrics tests](../tests/test_metrics.py)
