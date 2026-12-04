@@ -1,11 +1,4 @@
-"""Tests for the Policy Iteration agent (agents/policy_iteration.py).
-
-The agent implements the Lecture 6 pseudocode, so several tests check claims
-made in the lecture itself (exact linear-system solution, V(terminal) = 0,
-policy improvement theorem, two-array versus in-place evaluation).
-"""
-
-import warnings
+"""Unit and integration tests for the Policy Iteration agent."""
 
 import numpy as np
 import pytest
@@ -13,28 +6,30 @@ import pytest
 from agents.base_agent import BaseAgent
 from agents.policy_iteration import PolicyIterationAgent
 from config import (
-    EXPERIMENT_SEEDS,
+    DOWN,
     GAMMA,
+    LEFT,
     MAX_STEPS,
     NUM_ACTIONS,
     NUM_STATES,
     PI_MAX_EVAL_SWEEPS,
     PI_MAX_POLICY_ITERATIONS,
     PI_THETA,
+    RIGHT,
     SEED,
+    UP,
 )
 from environment.gridworld import GridWorldEnv
+from environment.maps import WALLS
 from environment.mdp import (
     build_mdp,
-    expected_return,
     get_reachable_states,
-    get_start_state,
     get_terminal_states,
-    is_terminal_state,
+    get_valid_states,
 )
-from environment.state_encoder import encode_state
+from environment.state_encoder import decode_state, encode_state
 
-LOG_KEYS = {
+TRAINING_FIELDS = {
     "algorithm", "run_id", "seed", "progress_unit", "progress_index",
     "episode_reward", "episode_steps", "success", "convergence_delta",
     "training_time_seconds", "evaluation_sweeps", "policy_stable",
@@ -43,45 +38,32 @@ LOG_KEYS = {
 
 
 @pytest.fixture(scope="module")
-def P():
-    return build_mdp()
-
-
-@pytest.fixture(scope="module")
-def trained(P):
-    agent = PolicyIterationAgent(seed=SEED)
-    logs = agent.train(GridWorldEnv(), mdp=P)
+def trained():
+    agent = PolicyIterationAgent()
+    logs = agent.train(GridWorldEnv(), run_id="test_run")
     return agent, logs
 
 
-def q_value(P, values, state, action, gamma=GAMMA):
-    """Independent one-step lookahead written with an explicit `done` factor.
-
-    Deliberately uses a different formulation from the agent (which relies on
-    V(terminal) = 0 as in the lecture) to prove that both are equivalent.
-    """
-    return sum(
-        p * (r + gamma * (0.0 if term else values[s2]))
-        for p, s2, r, term in P[state][action]
-    )
-
-
-def play(agent, seed=SEED):
-    env = GridWorldEnv()
-    state, _ = env.reset(seed=seed)
-    done, info = False, {}
-    while not done:
-        state, _, terminated, truncated, info = env.step(
-            agent.select_action(state)
-        )
-        done = terminated or truncated
-    env.close()
-    return info, terminated, truncated
+def chain_model():
+    """Three-state chain: 0 -> 1 -> 2 (goal); LEFT of state 0 is a wall."""
+    P = {}
+    for state in range(3):
+        P[state] = {}
+        for action in range(NUM_ACTIONS):
+            if state == 2:
+                P[state][action] = [(1.0, 2, 0.0, True)]
+            elif action == RIGHT:
+                done = state + 1 == 2
+                P[state][action] = [(1.0, state + 1, 10.0 if done else -1.0, done)]
+            else:
+                P[state][action] = [(1.0, state, -5.0, False)]
+    return P
 
 
-# ----------------------------------------------------------- construction
-def test_inherits_base_agent_and_defaults():
+# ---------------------------------------------------------------- setup
+def test_inherits_from_base_agent_and_defaults():
     agent = PolicyIterationAgent()
+
     assert isinstance(agent, BaseAgent)
     assert agent.n_states == NUM_STATES
     assert agent.n_actions == NUM_ACTIONS
@@ -90,385 +72,457 @@ def test_inherits_base_agent_and_defaults():
     assert agent.theta == PI_THETA
     assert agent.max_eval_sweeps == PI_MAX_EVAL_SWEEPS
     assert agent.max_policy_iterations == PI_MAX_POLICY_ITERATIONS
+    assert agent.policy.shape == (NUM_STATES, NUM_ACTIONS)
+    assert np.allclose(agent.policy, 1.0 / NUM_ACTIONS)
+    assert np.all(agent.values == 0.0)
+    assert agent.converged is False
 
 
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"gamma": 1.0},
+        {"n_states": 0},
+        {"n_states": True},
+        {"n_actions": -1},
         {"gamma": -0.1},
-        {"theta": 0},
+        {"gamma": 1.0},
+        {"theta": 0.0},
+        {"theta": float("inf")},
         {"max_eval_sweeps": 0},
         {"max_policy_iterations": 0},
-        {"n_states": 0},
-        {"n_actions": 0},
-        {"in_place": "yes"},
     ],
 )
-def test_invalid_hyperparameters(kwargs):
+def test_invalid_hyperparameters_raise(kwargs):
     with pytest.raises(ValueError):
         PolicyIterationAgent(**kwargs)
 
 
-def test_untrained_agent_cannot_act_or_save(tmp_path):
-    agent = PolicyIterationAgent()
-    with pytest.raises(RuntimeError):
-        agent.select_action(0)
-    with pytest.raises(RuntimeError):
-        agent.save(tmp_path / "m.npz")
+# ------------------------------------------------- evaluation / improvement
+def test_policy_evaluation_matches_closed_form_on_chain():
+    agent = PolicyIterationAgent(n_states=3, gamma=0.9, theta=1e-12)
+    model = agent.compile_model(chain_model())
+    policy = np.zeros((3, NUM_ACTIONS))
+    policy[:, RIGHT] = 1.0
+
+    values, sweeps, residual = agent.evaluate_policy(model, policy)
+
+    assert values[2] == 0.0
+    assert values[1] == pytest.approx(10.0)
+    assert values[0] == pytest.approx(-1.0 + 0.9 * 10.0)
+    assert residual < 1e-12
+    assert sweeps < agent.max_eval_sweeps
 
 
-# ------------------------------------------------------------ training logs
-def test_log_schema(trained):
-    agent, logs = trained
-    assert isinstance(logs, list) and len(logs) == agent.n_policy_iterations
-    for i, entry in enumerate(logs, start=1):
-        assert set(entry) == LOG_KEYS
-        assert entry["algorithm"] == "policy_iteration"
-        assert entry["seed"] == SEED
-        assert entry["run_id"] is None  # assigned by the pipeline
-        assert entry["progress_unit"] == "iteration"
-        assert entry["progress_index"] == i
-        assert entry["evaluation_sweeps"] >= 1
-        # fields that do not apply to Policy Iteration are null, not zero
-        assert entry["epsilon"] is None
-        assert entry["mean_abs_td_error"] is None
-        assert entry["policy_update_norm"] is None
+def test_policy_evaluation_of_random_policy_satisfies_bellman_equation():
+    agent = PolicyIterationAgent(n_states=3, gamma=0.9, theta=1e-12)
+    P = chain_model()
+    model = agent.compile_model(P)
+    policy = np.full((3, NUM_ACTIONS), 0.25)
+
+    values, _, _ = agent.evaluate_policy(model, policy)
+
+    for state in (0, 1):
+        expected = sum(
+            policy[state, a]
+            * sum(p * (r + 0.9 * values[n] * (not d)) for p, n, r, d in P[state][a])
+            for a in range(NUM_ACTIONS)
+        )
+        assert values[state] == pytest.approx(expected, abs=1e-9)
 
 
-def test_log_progress_and_stability(trained):
-    _, logs = trained
-    assert [e["policy_stable"] for e in logs[:-1]] == [False] * (len(logs) - 1)
-    assert logs[-1]["policy_stable"] is True
-    times = [e["training_time_seconds"] for e in logs]
-    assert times == sorted(times) and times[0] >= 0
-    # Bellman optimality residual: large at first, ~0 once policy is stable
-    assert logs[0]["convergence_delta"] > 1.0
-    assert logs[-1]["convergence_delta"] < 1e-5
-    deltas = [e["convergence_delta"] for e in logs]
-    assert all(d >= -1e-12 for d in deltas)
+def test_policy_improvement_is_greedy_with_smallest_tie_break():
+    agent = PolicyIterationAgent(n_states=3, gamma=0.9)
+    model = agent.compile_model(chain_model())
+    values = np.array([8.0, 10.0, 0.0])
+
+    policy, q_values = agent.improve_policy(model, values)
+
+    assert policy[0].tolist() == [0.0, 0.0, 1.0, 0.0]
+    assert policy[1].tolist() == [0.0, 0.0, 1.0, 0.0]
+    # Terminal state: all actions tie at zero, so the smallest ID wins.
+    assert policy[2].tolist() == [1.0, 0.0, 0.0, 0.0]
+    assert q_values[0, RIGHT] == pytest.approx(-1.0 + 0.9 * 10.0)
 
 
-def test_logged_returns_improve_and_end_optimal(trained):
-    _, logs = trained
-    assert logs[-1]["success"] is True
-    assert logs[-1]["episode_reward"] == 121.0
-    assert logs[-1]["episode_steps"] == 12
-    assert 1 <= logs[-1]["episode_steps"] <= MAX_STEPS
-    assert logs[-1]["episode_reward"] >= logs[0]["episode_reward"]
+def test_terminal_transitions_do_not_bootstrap():
+    agent = PolicyIterationAgent(n_states=3, gamma=0.9)
+    model = agent.compile_model(chain_model())
+    values = np.array([0.0, 0.0, 1000.0])
+
+    _, q_values = agent.improve_policy(model, values)
+
+    assert q_values[1, RIGHT] == pytest.approx(10.0)
 
 
-# -------------------------------------------------------------- correctness
-def test_converges_within_limits(trained):
-    agent, _ = trained
+def test_plan_solves_chain_and_reports_schema():
+    agent = PolicyIterationAgent(n_states=3, gamma=0.9)
+
+    logs = agent.plan(chain_model(), run_id="chain", start_state=0)
+
     assert agent.converged
-    assert agent.is_trained
-    assert agent.n_policy_iterations <= PI_MAX_POLICY_ITERATIONS
-    assert agent.total_eval_sweeps >= agent.n_policy_iterations
+    assert agent.get_greedy_policy().tolist()[:2] == [RIGHT, RIGHT]
+    assert logs[-1]["policy_stable"] is True
+    assert logs[-1]["success"] is True
+    assert logs[-1]["episode_steps"] == 2
+    assert logs[-1]["episode_reward"] == pytest.approx(9.0)
 
 
-def test_satisfies_bellman_optimality(trained, P):
-    """V is a fixed point of the Bellman optimality equation, pi is greedy."""
-    agent, _ = trained
-    for state in P:
-        if is_terminal_state(state):
-            continue
-        q = [q_value(P, agent.values, state, a) for a in range(NUM_ACTIONS)]
-        assert agent.values[state] == pytest.approx(max(q), abs=1e-5)
-        assert q[agent.policy[state]] == pytest.approx(max(q), abs=1e-5)
+def test_compile_model_rejects_invalid_models():
+    agent = PolicyIterationAgent(n_states=3)
+
+    with pytest.raises(ValueError):
+        agent.compile_model({})
+
+    with pytest.raises(ValueError):
+        agent.compile_model({5: {a: [(1.0, 5, 0.0, False)] for a in range(4)}})
+
+    with pytest.raises(ValueError):
+        agent.compile_model({0: {0: [(1.0, 0, 0.0, False)]}})
+
+    with pytest.raises(ValueError):
+        agent.compile_model(
+            {0: {a: [(1.0, 1, 0.0, False)] for a in range(4)}}
+        )
 
 
-def test_matches_independent_value_iteration(trained, P):
-    """Cross-check against a separately written Value Iteration solver."""
-    agent, _ = trained
-    values = {s: 0.0 for s in P}
-    while True:
-        delta = 0.0
-        for s in P:
-            if is_terminal_state(s):
-                continue
-            new = max(q_value(P, values, s, a) for a in range(NUM_ACTIONS))
-            delta = max(delta, abs(new - values[s]))
-            values[s] = new
-        if delta < 1e-12:
-            break
-    for s in P:
-        assert agent.values[s] == pytest.approx(values[s], abs=1e-5)
+# -------------------------------------------------------- full S.O.S. MDP
+def test_training_converges_with_stable_final_policy(trained):
+    agent, logs = trained
+
+    assert agent.converged
+    assert agent.iterations == len(logs) <= PI_MAX_POLICY_ITERATIONS
+    assert [row["policy_stable"] for row in logs[:-1]] == [False] * (len(logs) - 1)
+    assert logs[-1]["policy_stable"] is True
 
 
-def test_terminal_and_wall_states_carry_no_value(trained, P):
-    agent, _ = trained
-    for state in range(NUM_STATES):
-        if state not in P or is_terminal_state(state):
-            assert agent.values[state] == 0.0
+def test_training_logs_follow_shared_schema(trained):
+    _, logs = trained
+    times = [row["training_time_seconds"] for row in logs]
+
+    for index, row in enumerate(logs, start=1):
+        assert set(row) == TRAINING_FIELDS
+        assert row["algorithm"] == "policy_iteration"
+        assert row["run_id"] == "test_run"
+        assert row["seed"] == SEED
+        assert row["progress_unit"] == "iteration"
+        assert row["progress_index"] == index
+        assert isinstance(row["success"], bool)
+        assert row["episode_steps"] <= MAX_STEPS
+        assert row["evaluation_sweeps"] >= 1
+        assert row["epsilon"] is None
+        assert row["mean_abs_td_error"] is None
+        assert row["policy_update_norm"] is None
+
+    assert times == sorted(times)
 
 
-def test_no_bootstrapping_from_terminal_transitions(trained):
-    """Entering the goal is worth exactly the goal reward: V(terminal) = 0."""
+def test_convergence_delta_reaches_zero(trained):
+    _, logs = trained
+    deltas = [row["convergence_delta"] for row in logs]
+
+    assert all(delta >= 0.0 for delta in deltas)
+    assert deltas[-1] < 1e-6
+
+
+def test_value_function_satisfies_bellman_optimality(trained):
     agent, _ = trained
     P = build_mdp()
-    for mask in range(8):
-        for state, action in (
-            (encode_state(6, 5, mask), 2),  # RIGHT into the goal
-            (encode_state(5, 6, mask), 1),  # DOWN into the goal
-        ):
-            assert expected_return(P, agent.values, state, action, GAMMA) == 100.0
+
+    for state in get_valid_states():
+        q = [
+            sum(p * (r + GAMMA * agent.values[n] * (not d)) for p, n, r, d in P[state][a])
+            for a in range(NUM_ACTIONS)
+        ]
+        assert agent.values[state] == pytest.approx(max(q), abs=1e-6)
 
 
-def test_policy_evaluation_forces_zero_value_on_terminal_and_wall_states(P):
-    """Lecture: V(terminal) = 0. Garbage in terminal/wall entries is reset."""
-    agent = PolicyIterationAgent(seed=1)
-    garbage = np.full(NUM_STATES, 77.0)
-    policy = np.zeros(NUM_STATES, dtype=np.int64)
-    V, sweeps, delta = agent.policy_evaluation(P, policy, garbage)
-    for s in range(NUM_STATES):
-        if s not in P or is_terminal_state(s):
-            assert V[s] == 0.0
-    assert sweeps >= 1 and delta < agent.theta
-
-
-def test_policy_evaluation_matches_exact_linear_system(P):
-    """Lecture slide 3: v_pi solves a linear system; iteration must agree."""
-    rng = np.random.default_rng(0)
-    nonterminal = [s for s in sorted(P) if not is_terminal_state(s)]
-    index = {s: i for i, s in enumerate(nonterminal)}
-    policy = rng.integers(0, NUM_ACTIONS, size=NUM_STATES).astype(np.int64)
-
-    # (I - gamma * P_pi) v = r_pi, with V(terminal) = 0
-    A = np.eye(len(nonterminal))
-    b = np.zeros(len(nonterminal))
-    for s in nonterminal:
-        for prob, s2, r, _ in P[s][int(policy[s])]:
-            b[index[s]] += prob * r
-            if s2 in index:
-                A[index[s], index[s2]] -= GAMMA * prob
-    exact = np.linalg.solve(A, b)
-
-    for in_place in (False, True):
-        agent = PolicyIterationAgent(theta=1e-12, in_place=in_place, max_eval_sweeps=5000)
-        V, _, _ = agent.policy_evaluation(P, policy, np.zeros(NUM_STATES))
-        for s in nonterminal:
-            assert V[s] == pytest.approx(exact[index[s]], abs=1e-8)
-
-
-def test_in_place_and_two_array_evaluation_reach_the_same_solution(P, trained):
-    """Slides 8/18 (two arrays) and slide 31 (in place) give the same result."""
+def test_terminal_and_wall_values_are_zero(trained):
     agent, _ = trained
-    in_place = PolicyIterationAgent(seed=SEED, in_place=True)
-    in_place.train(GridWorldEnv(), mdp=P)
-    assert in_place.converged
-    assert np.array_equal(in_place.policy, agent.policy)
-    assert np.allclose(in_place.values, agent.values, atol=1e-5)
-    assert in_place.total_eval_sweeps <= agent.total_eval_sweeps
 
-
-def test_policy_improvement_theorem(P):
-    """Lecture slide 28: the greedy policy is at least as good everywhere."""
-    agent = PolicyIterationAgent(theta=1e-10)
-    rng = np.random.default_rng(3)
-    policy = rng.integers(0, NUM_ACTIONS, size=NUM_STATES).astype(np.int64)
-    V, _, _ = agent.policy_evaluation(P, policy, np.zeros(NUM_STATES))
-    new_policy, stable, changes = agent.policy_improvement(P, V, policy)
-    assert not stable and changes > 0
-    V_new, _, _ = agent.policy_evaluation(P, new_policy, V)
-    assert np.all(V_new >= V - 1e-7)
-    assert np.any(V_new > V + 1e-3)  # strictly better somewhere
-
-
-def test_policy_improvement_reports_policy_stable_at_optimum(trained, P):
-    """Lecture slide 31: policy-stable is true iff no action changes."""
-    agent, _ = trained
-    new_policy, stable, changes = agent.policy_improvement(P, agent.values, agent.policy)
-    assert stable is True and changes == 0
-    assert np.array_equal(new_policy, agent.policy)
-
-
-def test_terminal_values_stay_zero_after_training(trained):
-    agent, _ = trained
     for state in get_terminal_states():
         assert agent.values[state] == 0.0
 
-
-def test_ties_broken_by_smallest_action_id(trained, P):
-    agent, _ = trained
-    for state in P:
-        if is_terminal_state(state):
-            continue
-        q = [q_value(P, agent.values, state, a) for a in range(NUM_ACTIONS)]
-        for smaller in range(agent.policy[state]):
-            assert q[smaller] < max(q) - 1e-6
+    for state in range(NUM_STATES):
+        if decode_state(state)[:2] in WALLS:
+            assert agent.values[state] == 0.0
+            assert agent.get_greedy_policy()[state] == -1
 
 
-def test_discounted_return_matches_value_of_start_state(trained):
+def test_optimal_policy_reaches_goal_in_twelve_steps(trained):
     agent, _ = trained
     env = GridWorldEnv()
     state, _ = env.reset(seed=SEED)
-    assert state == get_start_state()
-    discounted, t, done = 0.0, 0, False
-    while not done:
-        state, reward, terminated, truncated, _ = env.step(
+    terminated = truncated = False
+
+    while not (terminated or truncated):
+        state, _, terminated, truncated, info = env.step(
             agent.select_action(state)
         )
-        discounted += GAMMA ** t * reward
-        t += 1
-        done = terminated or truncated
-    env.close()
-    assert discounted == pytest.approx(agent.values[get_start_state()], abs=1e-5)
 
-
-# --------------------------------------------------------------- game play
-def test_policy_solves_the_game(trained):
-    agent, _ = trained
-    info, terminated, truncated = play(agent)
     assert terminated and not truncated
-    assert info["success"] is True
-    assert info["position"] == (6, 6)
-    assert info["hazard_encounters"] == 0
-    assert info["cumulative_reward"] == 121
     assert info["step_count"] == 12
+    assert info["cumulative_reward"] == 121
     assert info["batteries_collected"] == 2
+    assert info["hazard_encounters"] == 0
 
 
-def test_policy_reaches_goal_from_every_reachable_state(trained, P):
+def test_policy_is_optimal_on_all_reachable_states(trained):
     agent, _ = trained
-    for start in get_reachable_states(P):
-        state, steps = start, 0
-        while not is_terminal_state(state) and steps < MAX_STEPS:
-            state = P[state][agent.select_action(state)][0][1]
-            steps += 1
-        assert is_terminal_state(state), start
+    P = build_mdp()
+    policy = agent.get_greedy_policy()
+
+    for state in get_reachable_states(P):
+        q = [
+            sum(p * (r + GAMMA * agent.values[n] * (not d)) for p, n, r, d in P[state][a])
+            for a in range(NUM_ACTIONS)
+        ]
+        assert q[policy[state]] >= max(q) - 1e-6
 
 
-# ------------------------------------------------------ seeds & reproducibility
-def test_same_seed_gives_identical_runs(P):
-    runs = []
-    for _ in range(2):
-        agent = PolicyIterationAgent(seed=44)
-        logs = agent.train(GridWorldEnv(), mdp=P)
-        for entry in logs:
-            entry.pop("training_time_seconds")
-        runs.append((agent.policy.copy(), agent.values.copy(), logs))
-    assert np.array_equal(runs[0][0], runs[1][0])
-    assert np.array_equal(runs[0][1], runs[1][1])
-    assert runs[0][2] == runs[1][2]
+def test_training_is_deterministic():
+    first = PolicyIterationAgent()
+    second = PolicyIterationAgent(seed=7)
+
+    first.train(GridWorldEnv())
+    second.train(GridWorldEnv())
+
+    assert np.array_equal(first.policy, second.policy)
+    assert np.allclose(first.values, second.values)
 
 
-def test_all_experiment_seeds_reach_the_same_optimal_policy(P):
-    policies = []
-    for seed in EXPERIMENT_SEEDS:
-        agent = PolicyIterationAgent(seed=seed)
-        agent.train(GridWorldEnv(), mdp=P)
-        assert agent.converged
-        policies.append(agent.policy.copy())
-    for policy in policies[1:]:
-        assert np.array_equal(policies[0], policy)
-
-
-def test_train_builds_model_when_none_given_and_ignores_extra_kwargs(trained):
-    agent = PolicyIterationAgent(seed=SEED)
-    logs = agent.train(GridWorldEnv(), episodes=5000, unused="x")
-    assert agent.converged
-    assert np.array_equal(agent.policy, trained[0].policy)
-    assert logs[-1]["policy_stable"]
-
-
-def test_train_does_not_modify_environment():
-    env = GridWorldEnv()
-    env.reset(seed=SEED)
-    before = (env.state, env.step_count, env.cumulative_reward)
-    PolicyIterationAgent().train(env)
-    assert (env.state, env.step_count, env.cumulative_reward) == before
-
-
-# ---------------------------------------------------------- action selection
-def test_select_action_is_deterministic_and_side_effect_free(trained):
-    agent, _ = trained
-    policy_before, values_before = agent.policy.copy(), agent.values.copy()
-    for state in (0, 8, 100, 300):
-        first = agent.select_action(state, deterministic=True)
-        assert isinstance(first, int) and 0 <= first < NUM_ACTIONS
-        assert agent.select_action(state, deterministic=False) == first
-        assert agent.select_action(state) == first
-    assert np.array_equal(agent.policy, policy_before)
-    assert np.array_equal(agent.values, values_before)
-
-
-@pytest.mark.parametrize("bad", [-1, NUM_STATES, 1.5, "0", None])
-def test_select_action_rejects_invalid_state(trained, bad):
-    agent, _ = trained
+def test_training_with_mismatched_environment_raises():
     with pytest.raises(ValueError):
-        agent.select_action(bad)
+        PolicyIterationAgent(n_states=10).train(GridWorldEnv())
 
 
-# ------------------------------------------------------------------ limits
-def test_warns_when_iteration_limit_is_too_small(P):
-    agent = PolicyIterationAgent(max_policy_iterations=1)
-    with pytest.warns(RuntimeWarning):
-        logs = agent.train(GridWorldEnv(), mdp=P)
-    assert len(logs) == 1
+def test_retraining_restarts_from_the_initial_policy():
+    agent = PolicyIterationAgent()
+    first = agent.train(GridWorldEnv())
+    second = agent.train(GridWorldEnv())
+
+    assert [row["evaluation_sweeps"] for row in first] == [
+        row["evaluation_sweeps"] for row in second
+    ]
+
+
+def test_iteration_limit_stops_training_without_convergence():
+    agent = PolicyIterationAgent(max_policy_iterations=2)
+
+    logs = agent.train(GridWorldEnv())
+
+    assert len(logs) == 2
     assert agent.converged is False
+    assert logs[-1]["policy_stable"] is False
 
 
-def test_warns_when_evaluation_limit_is_too_small(P):
-    agent = PolicyIterationAgent(max_eval_sweeps=2)
-    with pytest.warns(RuntimeWarning):
-        agent.train(GridWorldEnv(), mdp=P)
+def test_sweep_limit_caps_evaluation():
+    agent = PolicyIterationAgent(max_eval_sweeps=5)
+
+    logs = agent.train(GridWorldEnv())
+
+    assert all(row["evaluation_sweeps"] <= 5 for row in logs)
 
 
-def test_gamma_zero_is_myopic_but_converges(P):
-    agent = PolicyIterationAgent(gamma=0.0)
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        agent.train(GridWorldEnv(), mdp=P)
-    assert agent.converged
+# ----------------------------------------------------------- action selection
+def test_select_action_validates_states(trained):
+    agent, _ = trained
+    wall_state = encode_state(*next(iter(WALLS)), 0)
+
+    for bad in (-1, NUM_STATES, 1.5, True, "0"):
+        with pytest.raises(ValueError):
+            agent.select_action(bad)
+
+    with pytest.raises(ValueError):
+        agent.select_action(wall_state)
 
 
-# ------------------------------------------------------------- persistence
+def test_deterministic_selection_does_not_change_parameters(trained):
+    agent, _ = trained
+    policy, values = agent.get_policy(), agent.get_value_function()
+    start = encode_state(0, 0, 0)
+
+    actions = {agent.select_action(start) for _ in range(20)}
+
+    assert len(actions) == 1
+    assert np.array_equal(policy, agent.policy)
+    assert np.array_equal(values, agent.values)
+
+
+def test_stochastic_selection_samples_from_policy():
+    agent = PolicyIterationAgent(seed=1)
+    start = encode_state(0, 0, 0)
+
+    actions = {agent.select_action(start, deterministic=False) for _ in range(100)}
+
+    assert actions == {LEFT, DOWN, RIGHT, UP}
+
+
+def test_stochastic_selection_is_reproducible_and_greedy_after_training(trained):
+    agent, _ = trained
+    start = encode_state(0, 0, 0)
+
+    assert all(
+        agent.select_action(start, deterministic=False)
+        == agent.select_action(start)
+        for _ in range(10)
+    )
+
+
+def test_accessors_return_copies(trained):
+    agent, _ = trained
+
+    agent.get_policy()[0, 0] = 99.0
+    agent.get_value_function()[0] = 99.0
+    agent.get_q_values()[0, 0] = 99.0
+
+    assert agent.policy[0, 0] != 99.0
+    assert agent.values[0] != 99.0
+    assert agent.q_values[0, 0] != 99.0
+
+
+# ---------------------------------------------------------------- persistence
 def test_save_and_load_restore_behaviour(trained, tmp_path):
     agent, _ = trained
     path = tmp_path / "models" / "policy_iteration_seed42.npz"
-    agent.save(path)
-    assert path.exists()
 
-    restored = PolicyIterationAgent(seed=1)
+    agent.save(path)
+    restored = PolicyIterationAgent()
     restored.load(path)
+
     assert np.array_equal(restored.policy, agent.policy)
     assert np.allclose(restored.values, agent.values)
-    for state in range(NUM_STATES):
+    assert np.array_equal(restored.valid_mask, agent.valid_mask)
+    assert restored.converged is True
+
+    for state in get_valid_states():
         assert restored.select_action(state) == agent.select_action(state)
-    info, terminated, _ = play(restored)
-    assert terminated and info["cumulative_reward"] == 121
 
 
-def test_save_uses_exact_path_without_extension(trained, tmp_path):
+def test_load_validates_files(trained, tmp_path):
     agent, _ = trained
-    path = tmp_path / "model_without_extension"
-    agent.save(path)
-    assert path.exists()
-    assert not (tmp_path / "model_without_extension.npz").exists()
 
+    with pytest.raises(FileNotFoundError):
+        PolicyIterationAgent().load(tmp_path / "missing.npz")
 
-def test_load_validates_dimensions_and_content(trained, tmp_path):
-    agent, _ = trained
-    path = tmp_path / "m.npz"
-    agent.save(path)
-
+    np.savez(tmp_path / "keys.npz", other=np.zeros(3))
     with pytest.raises(ValueError):
-        PolicyIterationAgent(n_states=NUM_STATES + 8).load(path)
-    with pytest.raises(ValueError):
-        PolicyIterationAgent(n_actions=5).load(path)
+        PolicyIterationAgent().load(tmp_path / "keys.npz")
 
-    missing = tmp_path / "missing.npz"
-    np.savez(missing, policy=agent.policy)
+    np.savez(tmp_path / "shape.npz", policy=np.zeros((2, 2)), values=np.zeros(2))
     with pytest.raises(ValueError):
-        PolicyIterationAgent().load(missing)
+        PolicyIterationAgent().load(tmp_path / "shape.npz")
 
-    bad_policy = agent.policy.copy()
-    bad_policy[0] = NUM_ACTIONS
-    invalid = tmp_path / "invalid.npz"
+    bad_policy = agent.get_policy()
+    bad_policy[0, 0] = np.nan
+    np.savez(tmp_path / "nan.npz", policy=bad_policy, values=agent.values)
+    with pytest.raises(ValueError):
+        PolicyIterationAgent().load(tmp_path / "nan.npz")
+
+    not_distribution = agent.get_policy()
+    not_distribution[0] = 0.0
     np.savez(
-        invalid, policy=bad_policy, values=agent.values,
-        n_states=NUM_STATES, n_actions=NUM_ACTIONS,
+        tmp_path / "dist.npz",
+        policy=not_distribution,
+        values=agent.values,
+        valid_mask=agent.valid_mask,
     )
     with pytest.raises(ValueError):
-        PolicyIterationAgent().load(invalid)
+        PolicyIterationAgent().load(tmp_path / "dist.npz")
+
+
+# ------------------------------------------------------- additional coverage
+def stochastic_model():
+    """State 0 reaches the goal (state 2) with probability 0.5, else stays."""
+    P = {}
+    for action in range(NUM_ACTIONS):
+        if action == RIGHT:
+            P.setdefault(0, {})[action] = [
+                (0.5, 2, 10.0, True),
+                (0.5, 0, -1.0, False),
+            ]
+        else:
+            P.setdefault(0, {})[action] = [(1.0, 0, -1.0, False)]
+        P.setdefault(2, {})[action] = [(1.0, 2, 0.0, True)]
+    return P
+
+
+def test_planning_handles_stochastic_transitions():
+    agent = PolicyIterationAgent(n_states=3, gamma=0.9, theta=1e-12)
+
+    agent.plan(stochastic_model(), start_state=0)
+
+    # v = 0.5 * 10 + 0.5 * (-1 + 0.9 * v)  ->  v = 4.5 / 0.55
+    assert agent.values[0] == pytest.approx(4.5 / 0.55)
+    assert agent.get_greedy_policy()[0] == RIGHT
+    assert agent.get_greedy_policy()[1] == -1
+
+
+def test_plan_rejects_start_state_outside_model():
+    agent = PolicyIterationAgent(n_states=3)
+
+    with pytest.raises(ValueError):
+        agent.plan(chain_model(), start_state=7)
+
+
+def test_training_rejects_mismatched_action_space():
+    with pytest.raises(ValueError):
+        PolicyIterationAgent(n_actions=5).train(GridWorldEnv())
+
+
+def test_untrained_agent_selects_valid_actions():
+    agent = PolicyIterationAgent()
+
+    assert agent.select_action(0) == 0
+    assert agent.select_action(0, deterministic=False) in range(NUM_ACTIONS)
+
+
+def test_policy_rows_of_valid_states_are_one_hot_after_training(trained):
+    agent, _ = trained
+    rows = agent.policy[agent.valid_mask]
+
+    assert np.all(rows.sum(axis=1) == 1.0)
+    assert np.all(rows.max(axis=1) == 1.0)
+    assert np.all(agent.policy[~agent.valid_mask] == 0.0)
+
+
+def test_greater_discount_still_converges_to_optimal_policy():
+    agent = PolicyIterationAgent(gamma=0.99)
+
+    agent.train(GridWorldEnv())
+
+    assert agent.converged
+    P = build_mdp()
+    for state in get_reachable_states(P):
+        q = [
+            sum(p * (r + 0.99 * agent.values[n] * (not d)) for p, n, r, d in P[state][a])
+            for a in range(NUM_ACTIONS)
+        ]
+        assert q[agent.get_greedy_policy()[state]] >= max(q) - 1e-5
+
+
+def test_load_rejects_wrong_value_shape_and_mask(trained, tmp_path):
+    agent, _ = trained
+
+    np.savez(tmp_path / "v.npz", policy=agent.policy, values=np.zeros(3))
+    with pytest.raises(ValueError):
+        PolicyIterationAgent().load(tmp_path / "v.npz")
+
+    np.savez(
+        tmp_path / "m.npz",
+        policy=agent.policy,
+        values=agent.values,
+        valid_mask=np.ones(3, dtype=bool),
+    )
+    with pytest.raises(ValueError):
+        PolicyIterationAgent().load(tmp_path / "m.npz")
+
+
+def test_loaded_agent_rejects_wall_states(trained, tmp_path):
+    agent, _ = trained
+    path = tmp_path / "pi.npz"
+    agent.save(path)
+    restored = PolicyIterationAgent()
+    restored.load(path)
+
+    with pytest.raises(ValueError):
+        restored.select_action(encode_state(*next(iter(WALLS)), 0))
