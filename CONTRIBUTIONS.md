@@ -35,6 +35,11 @@
 | — | Menna Osama | Testing / Validation | Added 153 REINFORCE and 191 metrics tests and corrected numerical and input validation issues. Verified 428 passing tests, including 84 existing foundation tests. | [Issue #4](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/4) · [Agent tests](tests/test_reinforce.py) · [Metrics tests](tests/test_metrics.py) | Completed |
 | — | Menna Osama | Analysis | Reviewed repository and integration readiness, verified per-seed compatibility with published Q-Learning logs, and identified the shared batch ID aggregation mismatch | [Issue #4](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/4) · [Integration assumptions](docs/algorithm_design.md#integration-assumptions) | Completed |
 | 2026-11-30 | Menna Osama | Documentation | Incorporated the REINFORCE methodology and evaluation metrics into the shared algorithm design, including equations, pseudocode, complexity, testing evidence, and integration assumptions. | [Issue #4](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/4) · [REINFORCE](docs/algorithm_design.md#reinforce) · [Evaluation metrics](docs/algorithm_design.md#evaluation-metrics) | Completed |
+| 2026-12-04 | Catherine | Design | Designed the explicit MDP model (`P[state][action]`), the handling of wall and terminal states, and the Policy Iteration procedure with iterative policy evaluation, greedy improvement, and smallest-action-ID tie-breaking | [Issue #2](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/2) · [Policy Iteration](docs/algorithm_design.md#mdp-modeling-and-dynamic-programming-policy-iteration) | Completed |
+| 2026-12-04 | Catherine | Implementation | Implemented the MDP builder and `PolicyIterationAgent` with iterative policy evaluation, policy improvement, shared training logs, action selection, and validated model persistence | [Issue #2](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/2) · [MDP model](environment/mdp.py) · [Policy Iteration agent](agents/policy_iteration.py) | Completed |
+| 2026-12-04 | Catherine | Testing / Validation | Added 54 tests (11 for the MDP model and 43 for the agent). Verified Policy Iteration against an independent value iteration and an exact linear solve; it converges in 6 iterations to a 12-step policy with a return of 121. | [Issue #2](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/2) · [MDP tests](tests/test_mdp.py) · [Agent tests](tests/test_policy_iteration.py) | Completed |
+| 2026-12-04 | Catherine | Documentation | Incorporated the MDP modeling and Policy Iteration methodology into the shared algorithm design, including equations, pseudocode, complexity, results, and convergence and optimal-policy figures | [Issue #2](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/issues/2) · [Policy Iteration](docs/algorithm_design.md#mdp-modeling-and-dynamic-programming-policy-iteration) | Completed |
+| — | Catherine | Documentation / Presentation | Final report section and presentation contributions | Issue #2 | Pending |
 
 ## Code Review Log
 
@@ -50,7 +55,7 @@
 | Maryam | Pending | Pending | Pending | Pending | Pending | Pending |
 | Mennatullah | Pending | Pending | Pending | Pending | Pending | Pending |
 | Menna Osama | Completed | Completed | Completed | In Progress | In Progress | Pending |
-| Catherine | Pending | Pending | Pending | Pending | Pending | Pending |
+| Catherine | Completed | Completed | Completed | Completed | In Progress | Pending |
 
 ## Contribution Guidelines
 
