@@ -20,6 +20,7 @@ from training.train import create_agent, train_agent
 from evaluation.evaluate import (
     evaluate_saved_model,
     get_configuration_id,
+    verify_model_integrity,
 )
 from experiments.run_experiments import run_experiments
 from environment.gridworld import GridWorldEnv
@@ -252,6 +253,7 @@ def handle_evaluate(args):
         training_time_seconds=configuration[
             "training_time_seconds"
         ],
+        model_sha256=configuration.get("model_sha256"),
     )
 
     print("Evaluation completed.")
@@ -371,6 +373,11 @@ def handle_demo(args):
         configuration,
         args.algorithm,
         args.seed,
+    )
+    verify_model_integrity(
+        args.model,
+        configuration.get("model_sha256"),
+        required=(configuration["mode"] == "final"),
     )
 
     agent = create_agent(

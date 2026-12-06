@@ -1,6 +1,6 @@
 
 """Unified training pipeline for the S.O.S. project."""
-
+import hashlib
 import csv
 import json
 import platform
@@ -21,6 +21,7 @@ from config import (
     GAMMA,
     SEED,
     MAX_STEPS,
+    EXPERIMENT_SEEDS,
     TRAIN_EPISODES,
     PI_THETA,
     PI_MAX_EVAL_SWEEPS,
@@ -249,6 +250,22 @@ def save_training_logs(logs, path):
         writer.writerows(logs)
 
 
+def calculate_model_hash(model_path):
+    """Calculate the SHA-256 fingerprint of a saved model."""
+
+    digest = hashlib.sha256()
+
+    with Path(model_path).open("rb") as file:
+
+        for chunk in iter(
+            lambda: file.read(65536),
+            b"",
+        ):
+            digest.update(chunk)
+
+    return digest.hexdigest()
+
+
 def get_source_version():
     """Return the current Git revision when available."""
 
@@ -259,6 +276,28 @@ def get_source_version():
             text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
+
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def get_source_dirty():
+    """Check whether the Git working tree has uncommitted changes."""
+
+    try:
+        status = subprocess.check_output(
+            [
+                "git",
+                "status",
+                "--porcelain",
+                "--untracked-files=normal",
+            ],
+            cwd=PROJECT_ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+
+        return bool(status.strip())
 
     except (OSError, subprocess.CalledProcessError):
         return None
@@ -292,6 +331,34 @@ def train_agent(
         or episodes <= 0
     ):
         raise ValueError("episodes must be a positive integer.")
+
+    # Enforce the final training protocol.
+    if mode == "final":
+
+        if seed not in EXPERIMENT_SEEDS:
+            raise ValueError(
+                "Final training must use a predefined "
+                "experiment seed."
+            )
+
+        if (
+            algorithm != "policy_iteration"
+            and episodes != TRAIN_EPISODES
+        ):
+            raise ValueError(
+                "Final training must use the agreed "
+                "training episode budget."
+            )
+
+        if (
+            hyperparameters is None
+            or set(hyperparameters)
+            != set(resolve_hyperparameters(algorithm))
+        ):
+            raise ValueError(
+                "Final training requires explicit frozen "
+                "hyperparameters."
+            )
 
     if run_id is None:
         run_id = generate_run_id()
@@ -329,10 +396,16 @@ def train_agent(
 
         path.parent.mkdir(parents=True, exist_ok=True)
 
+    source_version = get_source_version()
+    source_dirty = get_source_dirty()
+
     env = GridWorldEnv(render_mode=None)
 
     try:
-        env.reset(seed=seed)
+        # Q-Learning seeds the environment on its first
+        # training episode. Other agents are seeded here.
+        if algorithm != "q_learning":
+            env.reset(seed=seed)
 
         start_time = time.perf_counter()
 
@@ -377,11 +450,16 @@ def train_agent(
         "hyperparameters": parameters,
         "render_mode": None,
         "training_time_seconds": training_time,
-        "source_version": get_source_version(),
+        "source_version": source_version,
+        "source_dirty": source_dirty,
         "software_environment": get_software_environment(),
     }
 
     agent.save(paths["model"])
+
+    configuration["model_sha256"] = calculate_model_hash(
+        paths["model"]
+    )
 
     save_training_logs(
         logs,

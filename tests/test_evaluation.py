@@ -543,3 +543,139 @@ def test_evaluate_saved_model(
 
     assert len(result["evaluation_logs"]) == 3
     assert result["metrics"]["success_rate_percent"] == 100
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"seed": 99},
+        {"episodes": 5},
+        {"episodes": 101},
+    ],
+    ids=[
+        "invalid-final-seed",
+        "insufficient-final-episodes",
+        "excess-final-episodes",
+    ],
+)
+def test_final_evaluation_rejects_invalid_settings(
+    overrides,
+    mock_agent,
+    results_dir,
+):
+    from config import EVALUATION_EPISODES
+
+    settings = {
+        "agent": mock_agent,
+        "algorithm": "q_learning",
+        "seed": 42,
+        "episodes": EVALUATION_EPISODES,
+        "mode": "final",
+        "results_dir": results_dir,
+    }
+
+    settings.update(overrides)
+
+    with pytest.raises(ValueError, match="Final evaluation"):
+        evaluate_agent(**settings)
+
+    mock_agent.select_action.assert_not_called()
+
+    assert not results_dir.exists()
+
+def test_model_integrity_matching_hash(tmp_path):
+    from training.train import calculate_model_hash
+    from evaluation.evaluate import verify_model_integrity
+
+    model_path = tmp_path / "model.npz"
+    model_path.write_bytes(b"original model")
+
+    expected_hash = calculate_model_hash(model_path)
+
+    assert verify_model_integrity(
+        model_path,
+        expected_hash,
+    ) is True
+
+
+def test_model_integrity_mismatched_hash(tmp_path):
+    from training.train import calculate_model_hash
+    from evaluation.evaluate import verify_model_integrity
+
+    model_path = tmp_path / "model.npz"
+    model_path.write_bytes(b"original model")
+
+    expected_hash = calculate_model_hash(model_path)
+
+    model_path.write_bytes(b"modified model")
+
+    with pytest.raises(
+        ValueError,
+        match="Model SHA-256 mismatch",
+    ):
+        verify_model_integrity(
+            model_path,
+            expected_hash,
+        )
+
+
+def test_model_integrity_legacy_validation(tmp_path):
+    from evaluation.evaluate import verify_model_integrity
+
+    model_path = tmp_path / "legacy_model.npz"
+    model_path.write_bytes(b"legacy model")
+
+    assert verify_model_integrity(
+        model_path,
+        None,
+        required=False,
+    ) is False
+
+
+def test_model_integrity_final_requires_hash(tmp_path):
+    from evaluation.evaluate import verify_model_integrity
+
+    model_path = tmp_path / "final_model.npz"
+    model_path.write_bytes(b"final model")
+
+    with pytest.raises(
+        ValueError,
+        match="Final models require",
+    ):
+        verify_model_integrity(
+            model_path,
+            None,
+            required=True,
+        )
+
+
+def test_saved_model_rejects_mismatched_hash(
+    tmp_path,
+    results_dir,
+):
+    from unittest.mock import patch
+    from evaluation.evaluate import evaluate_saved_model
+
+    model_path = tmp_path / "model.npz"
+    model_path.write_bytes(b"incorrect model")
+
+    with patch(
+        "evaluation.evaluate.create_agent"
+    ) as agent_factory:
+
+        with pytest.raises(
+            ValueError,
+            match="Model SHA-256 mismatch",
+        ):
+            evaluate_saved_model(
+                model_path=model_path,
+                algorithm="q_learning",
+                seed=42,
+                episodes=5,
+                model_sha256="0" * 64,
+                results_dir=results_dir,
+            )
+
+        agent_factory.assert_not_called()
+
+    assert not results_dir.exists()

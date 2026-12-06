@@ -624,3 +624,104 @@ def test_demo_closes_environment_on_failure(
             )
 
     mock_env.close.assert_called_once()
+
+@pytest.mark.parametrize("algorithm", ALGORITHMS)
+def test_environment_seeded_once_per_training_run(
+    algorithm,
+    results_dir,
+):
+    """Ensure each training run seeds its environment once."""
+
+    from training.train import GridWorldEnv
+
+    seed_calls = []
+
+    class TrackingEnvironment(GridWorldEnv):
+
+        def reset(self, *, seed=None, options=None):
+
+            if seed is not None:
+                seed_calls.append(seed)
+
+            return super().reset(
+                seed=seed,
+                options=options,
+            )
+
+    with patch(
+        "training.train.GridWorldEnv",
+        TrackingEnvironment,
+    ):
+
+        train_agent(
+            algorithm=algorithm,
+            seed=42,
+            episodes=10,
+            mode="validation",
+            results_dir=results_dir,
+        )
+
+    assert seed_calls == [42], (
+        f"{algorithm} must seed the environment "
+        f"exactly once. Received: {seed_calls}"
+    )
+
+@pytest.mark.parametrize(
+    "command",
+    ["evaluate", "demo"],
+)
+def test_cli_rejects_mismatched_model(
+    command,
+    results_dir,
+):
+
+    result = train_agent(
+        algorithm="policy_iteration",
+        seed=42,
+        mode="validation",
+        results_dir=results_dir,
+    )
+
+    # Modify the saved model after its hash is recorded.
+    with result["model_path"].open("ab") as file:
+        file.write(b"modified model content")
+
+    arguments = [
+        sys.executable,
+        str(PROJECT_ROOT / "main.py"),
+        command,
+        "--algorithm",
+        "policy_iteration",
+        "--seed",
+        "42",
+        "--model",
+        str(result["model_path"]),
+        "--config",
+        str(result["config_path"]),
+    ]
+
+    if command == "evaluate":
+        arguments.extend([
+            "--mode",
+            "validation",
+            "--episodes",
+            "5",
+            "--results-dir",
+            str(results_dir),
+        ])
+
+    process = subprocess.run(
+        arguments,
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert process.returncode != 0
+
+    assert "Model SHA-256 mismatch" in process.stderr
+
+    assert not (
+        results_dir / "evaluation_logs"
+    ).exists()

@@ -10,6 +10,7 @@ from config import (
     SEED,
     MAX_STEPS,
     RESULTS_DIR,
+    EXPERIMENT_SEEDS,
     VALIDATION_EPISODES,
     EVALUATION_EPISODES,
 )
@@ -20,6 +21,7 @@ from training.train import (
     create_agent,
     generate_run_id,
     get_result_paths,
+    calculate_model_hash,
 )
 
 
@@ -164,6 +166,20 @@ def evaluate_agent(
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be a nonnegative integer.")
 
+    # Enforce the final experimental protocol.
+    if mode == "final":
+
+        if seed not in EXPERIMENT_SEEDS:
+            raise ValueError(
+                "Final evaluation must use a predefined "
+                "experiment seed."
+            )
+
+        if episodes != EVALUATION_EPISODES:
+            raise ValueError(
+                "Final evaluation must use the agreed "
+                "evaluation episode count."
+            )
     if run_id is None:
         run_id = generate_run_id()
 
@@ -325,6 +341,35 @@ def evaluate_training_result(
     )
 
 
+def verify_model_integrity(
+    model_path,
+    expected_hash,
+    *,
+    required=False,
+):
+    """Verify that a model matches its recorded fingerprint."""
+
+    if expected_hash is None:
+
+        if required:
+            raise ValueError(
+                "Final models require a recorded SHA-256 hash."
+            )
+
+        return False
+
+    actual_hash = calculate_model_hash(model_path)
+
+    if actual_hash != expected_hash:
+        raise ValueError(
+            "Model SHA-256 mismatch: the model does not "
+            "match its configuration."
+        )
+
+    return True
+
+
+
 def evaluate_saved_model(
     model_path,
     algorithm,
@@ -336,8 +381,15 @@ def evaluate_saved_model(
     results_dir=RESULTS_DIR,
     configuration_id=None,
     training_time_seconds=None,
+    model_sha256=None,
 ):
     """Load a trained model and evaluate its deterministic policy."""
+
+    verify_model_integrity(
+        model_path,
+        model_sha256,
+        required=(mode == "final"),
+    )
 
     agent = create_agent(
         algorithm,

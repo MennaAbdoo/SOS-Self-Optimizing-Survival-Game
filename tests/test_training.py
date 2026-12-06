@@ -298,6 +298,15 @@ def test_mock_training_pipeline(
     assert configuration["run_id"] == "mock_training"
     assert configuration["training_episodes"] == 3
     assert configuration["render_mode"] is None
+    assert "source_version" in configuration
+    assert "source_dirty" in configuration
+
+    assert (
+        configuration["source_dirty"] is None
+        or isinstance(configuration["source_dirty"], bool)
+    )
+
+    assert "software_environment" in configuration
 
 
 def test_environment_closed_on_training_failure(
@@ -376,3 +385,76 @@ def test_training_overwrite_protection(
         )
 
         assert mock_agent.train.call_count == 1
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"seed": 99},
+        {"episodes": 10},
+        {"hyperparameters": None},
+        {"hyperparameters": {"learning_rate": 0.05}},
+    ],
+    ids=[
+        "invalid-final-seed",
+        "invalid-final-budget",
+        "missing-frozen-parameters",
+        "incomplete-frozen-parameters",
+    ],
+)
+def test_final_training_rejects_invalid_settings(
+    overrides,
+    results_dir,
+):
+    from config import TRAIN_EPISODES
+    from training.train import resolve_hyperparameters
+
+    settings = {
+        "algorithm": "q_learning",
+        "seed": 42,
+        "episodes": TRAIN_EPISODES,
+        "hyperparameters": resolve_hyperparameters(
+            "q_learning"
+        ),
+        "mode": "final",
+        "results_dir": results_dir,
+    }
+
+    settings.update(overrides)
+
+    with pytest.raises(ValueError, match="Final training"):
+        train_agent(**settings)
+
+    assert not results_dir.exists()
+
+
+@pytest.mark.parametrize(
+    "git_status, expected",
+    [
+        ("", False),
+        (" M training/train.py\n", True),
+        ("?? new_file.py\n", True),
+    ],
+    ids=[
+        "clean-working-tree",
+        "modified-tracked-file",
+        "untracked-file",
+    ],
+)
+def test_source_dirty_status(git_status, expected):
+    from training.train import get_source_dirty
+
+    with patch(
+        "training.train.subprocess.check_output",
+        return_value=git_status,
+    ):
+        assert get_source_dirty() is expected
+
+
+def test_source_dirty_git_unavailable():
+    from training.train import get_source_dirty
+
+    with patch(
+        "training.train.subprocess.check_output",
+        side_effect=OSError("Git unavailable"),
+    ):
+        assert get_source_dirty() is None
