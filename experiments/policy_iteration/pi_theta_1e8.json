@@ -1,0 +1,7 @@
+{
+  "policy_iteration": {
+    "theta": 1e-8,
+    "max_eval_sweeps": 1000,
+    "max_policy_iterations": 100
+  }
+}
