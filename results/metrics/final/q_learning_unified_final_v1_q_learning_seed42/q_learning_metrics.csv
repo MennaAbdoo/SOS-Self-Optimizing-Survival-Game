@@ -1,0 +1,2 @@
+algorithm,run_id,seed,mode,configuration_id,episode_count,total_reward,mean_episode_reward,episode_reward_sample_std,successful_episodes,success_rate_percent,mean_episode_steps,mean_successful_episode_steps,mean_batteries_collected,mean_hazard_encounters,terminated_episodes,terminated_rate_percent,truncated_episodes,truncated_rate_percent,total_training_time_seconds
+q_learning,q_learning_unified_final_v1_q_learning_seed42,42,final,37e4c8138b505259cca2b171af421acf42a2bdc3b0b866999aec9ceb9ea3aa4f,100,12100.0,121.0,0.0,100,100.0,12,12,2,0,100,100.0,0,0.0,1.551279200008139

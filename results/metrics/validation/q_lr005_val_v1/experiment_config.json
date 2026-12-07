@@ -1,0 +1,25 @@
+{
+    "experiment_id": "q_lr005_val_v1",
+    "mode": "validation",
+    "algorithms": [
+        "q_learning"
+    ],
+    "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+    ],
+    "training_episodes": 5000,
+    "evaluation_episodes": 50,
+    "hyperparameters": {
+        "q_learning": {
+            "learning_rate": 0.05,
+            "epsilon_start": 1.0,
+            "epsilon_min": 0.01,
+            "epsilon_decay": 0.995
+        }
+    },
+    "expected_runs": 5
+}

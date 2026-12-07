@@ -1,0 +1,25 @@
+{
+    "experiment_id": "q_learning_unified_final_v1",
+    "mode": "final",
+    "algorithms": [
+        "q_learning"
+    ],
+    "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+    ],
+    "training_episodes": 5000,
+    "evaluation_episodes": 100,
+    "hyperparameters": {
+        "q_learning": {
+            "learning_rate": 0.2,
+            "epsilon_start": 1.0,
+            "epsilon_min": 0.01,
+            "epsilon_decay": 0.995
+        }
+    },
+    "expected_runs": 5
+}

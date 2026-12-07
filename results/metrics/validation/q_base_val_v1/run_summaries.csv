@@ -1,0 +1,6 @@
+algorithm,run_id,seed,mode,configuration_id,episode_count,total_reward,mean_episode_reward,episode_reward_sample_std,successful_episodes,success_rate_percent,mean_episode_steps,mean_successful_episode_steps,mean_batteries_collected,mean_hazard_encounters,terminated_episodes,terminated_rate_percent,truncated_episodes,truncated_rate_percent,total_training_time_seconds
+q_learning,q_base_val_v1_q_learning_seed42,42,validation,f3b2b67b7ce744aa90aa0862a92919ac6001106a9c3f5ca8cf7e8ea84431fbbf,50,6050.0,121.0,0.0,50,100.0,12,12,2,0,50,100.0,0,0.0,0.865766100003384
+q_learning,q_base_val_v1_q_learning_seed43,43,validation,f3b2b67b7ce744aa90aa0862a92919ac6001106a9c3f5ca8cf7e8ea84431fbbf,50,6050.0,121.0,0.0,50,100.0,12,12,2,0,50,100.0,0,0.0,0.7867192999983672
+q_learning,q_base_val_v1_q_learning_seed44,44,validation,f3b2b67b7ce744aa90aa0862a92919ac6001106a9c3f5ca8cf7e8ea84431fbbf,50,6050.0,121.0,0.0,50,100.0,12,12,2,0,50,100.0,0,0.0,0.9668481000117026
+q_learning,q_base_val_v1_q_learning_seed45,45,validation,f3b2b67b7ce744aa90aa0862a92919ac6001106a9c3f5ca8cf7e8ea84431fbbf,50,6050.0,121.0,0.0,50,100.0,12,12,2,0,50,100.0,0,0.0,0.9575216000084765
+q_learning,q_base_val_v1_q_learning_seed46,46,validation,f3b2b67b7ce744aa90aa0862a92919ac6001106a9c3f5ca8cf7e8ea84431fbbf,50,6050.0,121.0,0.0,50,100.0,12,12,2,0,50,100.0,0,0.0,1.0007973000174388

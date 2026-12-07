@@ -1,0 +1,28 @@
+{
+    "algorithm": "q_learning",
+    "run_id": "q_lr005_val_v1_q_learning_seed45",
+    "mode": "validation",
+    "seed": 45,
+    "n_states": 392,
+    "n_actions": 4,
+    "gamma": 0.9,
+    "max_steps": 100,
+    "training_episodes": 5000,
+    "hyperparameters": {
+        "learning_rate": 0.05,
+        "epsilon_start": 1.0,
+        "epsilon_min": 0.01,
+        "epsilon_decay": 0.995
+    },
+    "render_mode": null,
+    "training_time_seconds": 1.0266007999889553,
+    "source_version": "f3f7378e59d76bf379cdba1930c07f27624ca877",
+    "source_dirty": true,
+    "software_environment": {
+        "python": "3.12.4",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "numpy": "2.4.6",
+        "gymnasium": "1.4.0"
+    },
+    "model_sha256": "e59e86e1680e7f84dc4498617a3fb4d55fcfd91d55b8941049c59c8735ec36d8"
+}
