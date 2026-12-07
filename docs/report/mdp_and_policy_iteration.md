@@ -135,6 +135,14 @@ The first two greedy policies are computed from the values of a random or nearly
 
 Policy Iteration progresses in iterations and sweeps rather than episodes, so these curves are kept separate from the episode-based learning curves of Q-Learning and REINFORCE.
 
+**How the value function and policy change.** The figure below shows the value function for battery mask 000 at the start, in the middle, and at the end of the algorithm.
+
+![Value Function Evolution](../diagrams/pi_value_evolution.png)
+
+- The uniform random policy has negative values everywhere ($v(s_0)\approx-27$) because it wanders and rarely reaches the goal.
+- The first greedy policy walks down to the battery at $(2,0)$ and then oscillates between $(1,0)$ and $(2,0)$. The second one collects the same battery and oscillates between $(3,0)$ and $(3,1)$. Their start values are only $4.4$ because the battery reward is obtained but the goal reward is never reached, which explains the return of $-84$ over 100 steps.
+- The third policy is already the 12-step route, and the remaining iterations correct actions in states away from this route until the values reach $v^*$ ($v^*(s_0)=45.12$).
+
 ---
 
 ## 5. Hyperparameter Validation and Final Settings
