@@ -1,0 +1,22 @@
+{
+    "experiment_id": "reinforce_final_v1",
+    "mode": "final",
+    "algorithms": [
+        "reinforce"
+    ],
+    "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+    ],
+    "training_episodes": 5000,
+    "evaluation_episodes": 100,
+    "hyperparameters": {
+        "reinforce": {
+            "learning_rate": 0.005
+        }
+    },
+    "expected_runs": 5
+}

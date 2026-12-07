@@ -1,0 +1,22 @@
+{
+    "experiment_id": "r_lr02_val_v1",
+    "mode": "validation",
+    "algorithms": [
+        "reinforce"
+    ],
+    "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+    ],
+    "training_episodes": 5000,
+    "evaluation_episodes": 50,
+    "hyperparameters": {
+        "reinforce": {
+            "learning_rate": 0.02
+        }
+    },
+    "expected_runs": 5
+}

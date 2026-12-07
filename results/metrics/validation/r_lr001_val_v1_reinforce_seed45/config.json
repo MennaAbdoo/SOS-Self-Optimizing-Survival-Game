@@ -1,0 +1,25 @@
+{
+    "algorithm": "reinforce",
+    "run_id": "r_lr001_val_v1_reinforce_seed45",
+    "mode": "validation",
+    "seed": 45,
+    "n_states": 392,
+    "n_actions": 4,
+    "gamma": 0.9,
+    "max_steps": 100,
+    "training_episodes": 5000,
+    "hyperparameters": {
+        "learning_rate": 0.001
+    },
+    "render_mode": null,
+    "training_time_seconds": 29.76348980003968,
+    "source_version": "d7ee24e8de3a48b5679f276a23f996e325b512a9",
+    "source_dirty": true,
+    "software_environment": {
+        "python": "3.12.7",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "numpy": "2.4.6",
+        "gymnasium": "1.4.0"
+    },
+    "model_sha256": "45d9530a40abccf2da7d13afb55a974d51253d480a27cc7fbea5f82911403b28"
+}
