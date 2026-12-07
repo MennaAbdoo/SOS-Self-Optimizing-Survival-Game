@@ -184,7 +184,25 @@ The optimal route is the same for every tested $\gamma$; an exhaustive search ov
 
 ---
 
-## 6. Optimal Policy and Value Function
+## 6. Final Experiment Results (Shared Pipeline)
+
+The frozen configuration ($\theta=10^{-8}$, 1000 evaluation sweeps, 100 policy iterations, $\gamma=0.9$) was run through the shared experiment pipeline as `pi_final_v1` with seeds 42 to 46. Each seed trained one model and was evaluated on 100 deterministic episodes, which gives five models and 500 evaluation episodes. All five runs completed (`completion.json`: 5 of 5). The 5000-episode training budget applies to episode-based agents and does not change Policy Iteration, which runs until the policy is stable.
+
+| Metric (mean over 5 seeds) | Value | Sample Std. |
+|---|---:|---:|
+| Mean episode reward | 121.0 | 0.0 |
+| Success rate | 100% | 0.0 |
+| Mean episode steps | 12.0 | 0.0 |
+| Mean batteries collected | 2.0 | 0.0 |
+| Mean hazard encounters | 0.0 | 0.0 |
+| Terminated / truncated episodes | 100% / 0% | 0.0 |
+| Total training time (seconds) | 0.0187 | 0.0008 |
+
+All seeds give the same result because Policy Iteration is deterministic, so the zero variability across seeds is expected and the only varying quantity is the training time. The evaluation results agree with the direct validation measurements in Section 5 (reward 121, 12 steps, 2 batteries, no hazards), and the planning time of about 0.02 seconds matches the earlier measurement.
+
+---
+
+## 7. Optimal Policy and Value Function
 
 ![Optimal State Values and Policy](../diagrams/pi_value_policy.png)
 
@@ -204,7 +222,7 @@ The policy skips the battery at $(0,6)$. A search over all routes (up to 60 step
 
 ---
 
-## 7. Verification Summary
+## 8. Verification Summary
 
 | Check | Result |
 |---|---|
