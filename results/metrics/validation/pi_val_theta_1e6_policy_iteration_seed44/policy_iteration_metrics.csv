@@ -1,0 +1,2 @@
+algorithm,run_id,seed,mode,configuration_id,episode_count,total_reward,mean_episode_reward,episode_reward_sample_std,successful_episodes,success_rate_percent,mean_episode_steps,mean_successful_episode_steps,mean_batteries_collected,mean_hazard_encounters,terminated_episodes,terminated_rate_percent,truncated_episodes,truncated_rate_percent,total_training_time_seconds
+policy_iteration,pi_val_theta_1e6_policy_iteration_seed44,44,validation,2b5d218edfad895b1d929791a0c2522edae321b6ca9fe77e0a6a5d2b61793061,50,6050.0,121.0,0.0,50,100.0,12,12,2,0,50,100.0,0,0.0,0.013482900001690723

@@ -1,0 +1,57 @@
+[
+    {
+        "algorithm": "policy_iteration",
+        "seed": 42,
+        "run_id": "pi_val_theta_1e8_policy_iteration_seed42",
+        "configuration_id": "108ab79b4c3a9a99b3c29062b791ba8fd42dd55e59208955aeee0bfd57638534",
+        "model_path": "models\\validation\\pi_val_theta_1e8_policy_iteration_seed42\\policy_iteration_seed42.npz",
+        "training_log_path": "training_logs\\validation\\pi_val_theta_1e8_policy_iteration_seed42\\policy_iteration_seed42_training.csv",
+        "config_path": "metrics\\validation\\pi_val_theta_1e8_policy_iteration_seed42\\config.json",
+        "evaluation_log_path": "evaluation_logs\\validation\\pi_val_theta_1e8_policy_iteration_seed42\\policy_iteration_seed42_evaluation.csv",
+        "metrics_path": "metrics\\validation\\pi_val_theta_1e8_policy_iteration_seed42\\policy_iteration_metrics.csv"
+    },
+    {
+        "algorithm": "policy_iteration",
+        "seed": 43,
+        "run_id": "pi_val_theta_1e8_policy_iteration_seed43",
+        "configuration_id": "108ab79b4c3a9a99b3c29062b791ba8fd42dd55e59208955aeee0bfd57638534",
+        "model_path": "models\\validation\\pi_val_theta_1e8_policy_iteration_seed43\\policy_iteration_seed43.npz",
+        "training_log_path": "training_logs\\validation\\pi_val_theta_1e8_policy_iteration_seed43\\policy_iteration_seed43_training.csv",
+        "config_path": "metrics\\validation\\pi_val_theta_1e8_policy_iteration_seed43\\config.json",
+        "evaluation_log_path": "evaluation_logs\\validation\\pi_val_theta_1e8_policy_iteration_seed43\\policy_iteration_seed43_evaluation.csv",
+        "metrics_path": "metrics\\validation\\pi_val_theta_1e8_policy_iteration_seed43\\policy_iteration_metrics.csv"
+    },
+    {
+        "algorithm": "policy_iteration",
+        "seed": 44,
+        "run_id": "pi_val_theta_1e8_policy_iteration_seed44",
+        "configuration_id": "108ab79b4c3a9a99b3c29062b791ba8fd42dd55e59208955aeee0bfd57638534",
+        "model_path": "models\\validation\\pi_val_theta_1e8_policy_iteration_seed44\\policy_iteration_seed44.npz",
+        "training_log_path": "training_logs\\validation\\pi_val_theta_1e8_policy_iteration_seed44\\policy_iteration_seed44_training.csv",
+        "config_path": "metrics\\validation\\pi_val_theta_1e8_policy_iteration_seed44\\config.json",
+        "evaluation_log_path": "evaluation_logs\\validation\\pi_val_theta_1e8_policy_iteration_seed44\\policy_iteration_seed44_evaluation.csv",
+        "metrics_path": "metrics\\validation\\pi_val_theta_1e8_policy_iteration_seed44\\policy_iteration_metrics.csv"
+    },
+    {
+        "algorithm": "policy_iteration",
+        "seed": 45,
+        "run_id": "pi_val_theta_1e8_policy_iteration_seed45",
+        "configuration_id": "108ab79b4c3a9a99b3c29062b791ba8fd42dd55e59208955aeee0bfd57638534",
+        "model_path": "models\\validation\\pi_val_theta_1e8_policy_iteration_seed45\\policy_iteration_seed45.npz",
+        "training_log_path": "training_logs\\validation\\pi_val_theta_1e8_policy_iteration_seed45\\policy_iteration_seed45_training.csv",
+        "config_path": "metrics\\validation\\pi_val_theta_1e8_policy_iteration_seed45\\config.json",
+        "evaluation_log_path": "evaluation_logs\\validation\\pi_val_theta_1e8_policy_iteration_seed45\\policy_iteration_seed45_evaluation.csv",
+        "metrics_path": "metrics\\validation\\pi_val_theta_1e8_policy_iteration_seed45\\policy_iteration_metrics.csv"
+    },
+    {
+        "algorithm": "policy_iteration",
+        "seed": 46,
+        "run_id": "pi_val_theta_1e8_policy_iteration_seed46",
+        "configuration_id": "108ab79b4c3a9a99b3c29062b791ba8fd42dd55e59208955aeee0bfd57638534",
+        "model_path": "models\\validation\\pi_val_theta_1e8_policy_iteration_seed46\\policy_iteration_seed46.npz",
+        "training_log_path": "training_logs\\validation\\pi_val_theta_1e8_policy_iteration_seed46\\policy_iteration_seed46_training.csv",
+        "config_path": "metrics\\validation\\pi_val_theta_1e8_policy_iteration_seed46\\config.json",
+        "evaluation_log_path": "evaluation_logs\\validation\\pi_val_theta_1e8_policy_iteration_seed46\\policy_iteration_seed46_evaluation.csv",
+        "metrics_path": "metrics\\validation\\pi_val_theta_1e8_policy_iteration_seed46\\policy_iteration_metrics.csv"
+    }
+]

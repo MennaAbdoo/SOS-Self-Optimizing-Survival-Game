@@ -1,0 +1,27 @@
+{
+    "algorithm": "policy_iteration",
+    "run_id": "pi_val_theta_1e8_policy_iteration_seed42",
+    "mode": "validation",
+    "seed": 42,
+    "n_states": 392,
+    "n_actions": 4,
+    "gamma": 0.9,
+    "max_steps": 100,
+    "training_episodes": null,
+    "hyperparameters": {
+        "theta": 1e-08,
+        "max_eval_sweeps": 1000,
+        "max_policy_iterations": 100
+    },
+    "render_mode": null,
+    "training_time_seconds": 0.019642800005385652,
+    "source_version": "ad07c50b8febf8c5a75ca6059b9dae482fee7cdd",
+    "source_dirty": true,
+    "software_environment": {
+        "python": "3.12.7",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "numpy": "2.4.6",
+        "gymnasium": "1.4.0"
+    },
+    "model_sha256": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03"
+}

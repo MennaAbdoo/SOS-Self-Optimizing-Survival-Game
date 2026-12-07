@@ -1,0 +1,7 @@
+algorithm,run_id,seed,progress_unit,progress_index,episode_reward,episode_steps,success,convergence_delta,training_time_seconds,evaluation_sweeps,policy_stable,epsilon,mean_abs_td_error,policy_update_norm
+policy_iteration,pi_final_v1_policy_iteration_seed45,45,iteration,1,-84.0,100,False,67.91609379703254,0.004528300007223152,183,False,,,
+policy_iteration,pi_final_v1_policy_iteration_seed45,45,iteration,2,-84.0,100,False,68.95611007238946,0.008836400011205114,185,False,,,
+policy_iteration,pi_final_v1_policy_iteration_seed45,45,iteration,3,121.0,12,True,62.06049905277192,0.009031599998706952,3,False,,,
+policy_iteration,pi_final_v1_policy_iteration_seed45,45,iteration,4,121.0,12,True,19.0,0.009290200003306381,7,False,,,
+policy_iteration,pi_final_v1_policy_iteration_seed45,45,iteration,5,121.0,12,True,7.3106786004570985,0.00944300000264775,2,False,,,
+policy_iteration,pi_final_v1_policy_iteration_seed45,45,iteration,6,121.0,12,True,0.0,0.009594200004357845,2,True,,,
