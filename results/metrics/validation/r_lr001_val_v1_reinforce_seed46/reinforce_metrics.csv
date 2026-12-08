@@ -1,0 +1,2 @@
+algorithm,run_id,seed,mode,configuration_id,episode_count,total_reward,mean_episode_reward,episode_reward_sample_std,successful_episodes,success_rate_percent,mean_episode_steps,mean_successful_episode_steps,mean_batteries_collected,mean_hazard_encounters,terminated_episodes,terminated_rate_percent,truncated_episodes,truncated_rate_percent,total_training_time_seconds
+reinforce,r_lr001_val_v1_reinforce_seed46,46,validation,47142f8b73b09c5f999aeb8f1e8310c1316be567bc1aa791770f86e3fe706e24,50,-4200.0,-84.0,0.0,0,0.0,100,,1,0,0,0.0,50,100.0,29.097467499785125

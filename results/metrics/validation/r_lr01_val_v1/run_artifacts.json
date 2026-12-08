@@ -1,0 +1,57 @@
+[
+    {
+        "algorithm": "reinforce",
+        "seed": 42,
+        "run_id": "r_lr01_val_v1_reinforce_seed42",
+        "configuration_id": "e535368924cfb452fb2bec2f0944a75cf834c7631a5c8ad1d1988db62f68b3ef",
+        "model_path": "models\\validation\\r_lr01_val_v1_reinforce_seed42\\reinforce_seed42.npz",
+        "training_log_path": "training_logs\\validation\\r_lr01_val_v1_reinforce_seed42\\reinforce_seed42_training.csv",
+        "config_path": "metrics\\validation\\r_lr01_val_v1_reinforce_seed42\\config.json",
+        "evaluation_log_path": "evaluation_logs\\validation\\r_lr01_val_v1_reinforce_seed42\\reinforce_seed42_evaluation.csv",
+        "metrics_path": "metrics\\validation\\r_lr01_val_v1_reinforce_seed42\\reinforce_metrics.csv"
+    },
+    {
+        "algorithm": "reinforce",
+        "seed": 43,
+        "run_id": "r_lr01_val_v1_reinforce_seed43",
+        "configuration_id": "e535368924cfb452fb2bec2f0944a75cf834c7631a5c8ad1d1988db62f68b3ef",
+        "model_path": "models\\validation\\r_lr01_val_v1_reinforce_seed43\\reinforce_seed43.npz",
+        "training_log_path": "training_logs\\validation\\r_lr01_val_v1_reinforce_seed43\\reinforce_seed43_training.csv",
+        "config_path": "metrics\\validation\\r_lr01_val_v1_reinforce_seed43\\config.json",
+        "evaluation_log_path": "evaluation_logs\\validation\\r_lr01_val_v1_reinforce_seed43\\reinforce_seed43_evaluation.csv",
+        "metrics_path": "metrics\\validation\\r_lr01_val_v1_reinforce_seed43\\reinforce_metrics.csv"
+    },
+    {
+        "algorithm": "reinforce",
+        "seed": 44,
+        "run_id": "r_lr01_val_v1_reinforce_seed44",
+        "configuration_id": "e535368924cfb452fb2bec2f0944a75cf834c7631a5c8ad1d1988db62f68b3ef",
+        "model_path": "models\\validation\\r_lr01_val_v1_reinforce_seed44\\reinforce_seed44.npz",
+        "training_log_path": "training_logs\\validation\\r_lr01_val_v1_reinforce_seed44\\reinforce_seed44_training.csv",
+        "config_path": "metrics\\validation\\r_lr01_val_v1_reinforce_seed44\\config.json",
+        "evaluation_log_path": "evaluation_logs\\validation\\r_lr01_val_v1_reinforce_seed44\\reinforce_seed44_evaluation.csv",
+        "metrics_path": "metrics\\validation\\r_lr01_val_v1_reinforce_seed44\\reinforce_metrics.csv"
+    },
+    {
+        "algorithm": "reinforce",
+        "seed": 45,
+        "run_id": "r_lr01_val_v1_reinforce_seed45",
+        "configuration_id": "e535368924cfb452fb2bec2f0944a75cf834c7631a5c8ad1d1988db62f68b3ef",
+        "model_path": "models\\validation\\r_lr01_val_v1_reinforce_seed45\\reinforce_seed45.npz",
+        "training_log_path": "training_logs\\validation\\r_lr01_val_v1_reinforce_seed45\\reinforce_seed45_training.csv",
+        "config_path": "metrics\\validation\\r_lr01_val_v1_reinforce_seed45\\config.json",
+        "evaluation_log_path": "evaluation_logs\\validation\\r_lr01_val_v1_reinforce_seed45\\reinforce_seed45_evaluation.csv",
+        "metrics_path": "metrics\\validation\\r_lr01_val_v1_reinforce_seed45\\reinforce_metrics.csv"
+    },
+    {
+        "algorithm": "reinforce",
+        "seed": 46,
+        "run_id": "r_lr01_val_v1_reinforce_seed46",
+        "configuration_id": "e535368924cfb452fb2bec2f0944a75cf834c7631a5c8ad1d1988db62f68b3ef",
+        "model_path": "models\\validation\\r_lr01_val_v1_reinforce_seed46\\reinforce_seed46.npz",
+        "training_log_path": "training_logs\\validation\\r_lr01_val_v1_reinforce_seed46\\reinforce_seed46_training.csv",
+        "config_path": "metrics\\validation\\r_lr01_val_v1_reinforce_seed46\\config.json",
+        "evaluation_log_path": "evaluation_logs\\validation\\r_lr01_val_v1_reinforce_seed46\\reinforce_seed46_evaluation.csv",
+        "metrics_path": "metrics\\validation\\r_lr01_val_v1_reinforce_seed46\\reinforce_metrics.csv"
+    }
+]
