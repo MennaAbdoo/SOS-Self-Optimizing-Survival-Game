@@ -1,0 +1,85 @@
+[
+    {
+        "algorithm": "q_learning",
+        "mode": "validation",
+        "configuration_id": "f24afdae50536b4f82d970015b12b77a31f21b32137934d59255754b7f27cf46",
+        "run_count": 5,
+        "metrics": {
+            "episode_count": {
+                "mean": 50,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "total_reward": {
+                "mean": 6050.0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "mean_episode_reward": {
+                "mean": 121.0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "episode_reward_sample_std": {
+                "mean": 0.0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "successful_episodes": {
+                "mean": 50,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "success_rate_percent": {
+                "mean": 100.0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "mean_episode_steps": {
+                "mean": 12.0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "mean_successful_episode_steps": {
+                "mean": 12.0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "mean_batteries_collected": {
+                "mean": 2.0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "mean_hazard_encounters": {
+                "mean": 0.0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "terminated_episodes": {
+                "mean": 50,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "terminated_rate_percent": {
+                "mean": 100.0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "truncated_episodes": {
+                "mean": 0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "truncated_rate_percent": {
+                "mean": 0.0,
+                "sample_std": 0.0,
+                "n_runs": 5
+            },
+            "total_training_time_seconds": {
+                "mean": 1.1702917799935677,
+                "sample_std": 0.10847959653149926,
+                "n_runs": 5
+            }
+        }
+    }
+]
