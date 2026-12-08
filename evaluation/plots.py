@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from config import ALGORITHM_NAMES, RESULTS_DIR
+from config import ALGORITHM_NAMES, RESULTS_DIR, MAX_STEPS
 from evaluation.metrics import (
     moving_episode_metrics,
     convergence_diagnostics,
@@ -60,6 +60,7 @@ def save_figure(fig, path):
     return path
 
 
+
 def plot_comparative_metric(summaries, metric, output_path):
     """Compare run-level means and sample standard deviations."""
 
@@ -84,10 +85,11 @@ def plot_comparative_metric(summaries, metric, output_path):
     if len(set(algorithms)) != len(algorithms):
         raise ValueError("Each algorithm must appear once.")
 
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(8, 5.5))
 
     try:
         plotted = 0
+        plotted_means = []
 
         for index, summary in enumerate(summaries):
 
@@ -99,6 +101,8 @@ def plot_comparative_metric(summaries, metric, output_path):
 
             if mean_value is None:
                 continue
+
+            plotted_means.append(mean_value)
 
             ax.bar(
                 index,
@@ -118,6 +122,32 @@ def plot_comparative_metric(summaries, metric, output_path):
                     capsize=5,
                 )
 
+            # Display exact mean values above error bars.
+
+            if metric == "total_training_time_seconds":
+                value_label = f"{mean_value:.4f} s"
+
+            elif metric == "success_rate_percent":
+                value_label = f"{mean_value:.2f}%"
+
+            else:
+                value_label = f"{mean_value:.2f}"
+
+            annotation_y = mean_value + (
+                sample_std if sample_std is not None else 0
+            )
+
+            ax.annotate(
+                value_label,
+                xy=(index, annotation_y),
+                xytext=(0, 7),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+                fontsize=9,
+                fontweight="bold",
+            )
+
             plotted += 1
 
         if plotted == 0:
@@ -131,15 +161,72 @@ def plot_comparative_metric(summaries, metric, output_path):
         label = COMPARATIVE_METRICS[metric]
 
         ax.set_ylabel(label)
+
         ax.set_title(
             f"{label} — {next(iter(modes)).title()}"
         )
 
-        ax.axhline(0, color="black", linewidth=0.7)
+        ax.axhline(
+            0,
+            color="black",
+            linewidth=0.7,
+        )
+
         ax.grid(axis="y", alpha=0.25)
         ax.set_axisbelow(True)
 
-        fig.tight_layout()
+        ax.margins(y=0.15)
+
+        note = (
+            "Bars: mean across independent runs. "
+            "Error bars: +/- 1 sample SD."
+        )
+
+        if metric == "success_rate_percent":
+
+            note += (
+                "\nActual success rates are bounded by 0-100%; "
+                "SD intervals may extend beyond these limits."
+            )
+
+        elif metric == "mean_episode_steps":
+
+            note += (
+                f"\nActual episodes are limited to {MAX_STEPS} steps; "
+                "SD intervals may exceed this limit."
+            )
+
+        elif metric == "mean_hazard_encounters":
+
+            if all(value == 0 for value in plotted_means):
+
+                ax.set_ylim(0, 1)
+
+                note += (
+                    "\nNo hazard encounters were recorded "
+                    "in the evaluated runs."
+                )
+
+        elif metric == "total_training_time_seconds":
+
+            note += (
+                "\nRecorded times may reflect different "
+                "hardware and software environments."
+            )
+
+        fig.text(
+            0.5,
+            0.025,
+            note,
+            ha="center",
+            va="bottom",
+            fontsize=8,
+            color="#555555",
+        )
+
+        fig.tight_layout(
+            rect=(0, 0.12, 1, 1)
+        )
 
         return save_figure(fig, output_path)
 
@@ -321,15 +408,41 @@ def plot_learning_curves(
             f"(window={window})"
         )
 
+
         ax.legend()
         ax.grid(alpha=0.25)
 
-        fig.tight_layout()
+        note = (
+            "Solid lines: mean across independent runs. "
+            "Shaded areas: +/- 1 sample SD when available."
+        )
+
+        if metric == "moving_success_rate_percent":
+
+            note += (
+                "\nActual success rates are bounded by 0-100%; "
+                "SD intervals may extend beyond these limits."
+            )
+
+        fig.text(
+            0.5,
+            0.025,
+            note,
+            ha="center",
+            va="bottom",
+            fontsize=8,
+            color="#555555",
+        )
+
+        fig.tight_layout(
+            rect=(0, 0.12, 1, 1)
+        )
 
         return save_figure(fig, output_path)
 
     finally:
         plt.close(fig)
+
 
 
 def plot_convergence(training_runs, algorithm, output_path):

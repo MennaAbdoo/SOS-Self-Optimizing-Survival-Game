@@ -1,0 +1,13 @@
+{
+    "comparison_id": "comparison_v1",
+    "mode": "final",
+    "status": "completed",
+    "algorithms_compared": 3,
+    "total_runs": 15,
+    "total_evaluation_episodes": 1500,
+    "tables_generated": 4,
+    "comparative_figures": 6,
+    "training_figures": 6,
+    "total_figures": 12,
+    "total_artifacts": 16
+}
