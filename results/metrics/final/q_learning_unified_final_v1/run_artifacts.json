@@ -1,0 +1,57 @@
+[
+    {
+        "algorithm": "q_learning",
+        "seed": 42,
+        "run_id": "q_learning_unified_final_v1_q_learning_seed42",
+        "configuration_id": "37e4c8138b505259cca2b171af421acf42a2bdc3b0b866999aec9ceb9ea3aa4f",
+        "model_path": "models\\final\\q_learning_unified_final_v1_q_learning_seed42\\q_learning_seed42.npz",
+        "training_log_path": "training_logs\\final\\q_learning_unified_final_v1_q_learning_seed42\\q_learning_seed42_training.csv",
+        "config_path": "metrics\\final\\q_learning_unified_final_v1_q_learning_seed42\\config.json",
+        "evaluation_log_path": "evaluation_logs\\final\\q_learning_unified_final_v1_q_learning_seed42\\q_learning_seed42_evaluation.csv",
+        "metrics_path": "metrics\\final\\q_learning_unified_final_v1_q_learning_seed42\\q_learning_metrics.csv"
+    },
+    {
+        "algorithm": "q_learning",
+        "seed": 43,
+        "run_id": "q_learning_unified_final_v1_q_learning_seed43",
+        "configuration_id": "37e4c8138b505259cca2b171af421acf42a2bdc3b0b866999aec9ceb9ea3aa4f",
+        "model_path": "models\\final\\q_learning_unified_final_v1_q_learning_seed43\\q_learning_seed43.npz",
+        "training_log_path": "training_logs\\final\\q_learning_unified_final_v1_q_learning_seed43\\q_learning_seed43_training.csv",
+        "config_path": "metrics\\final\\q_learning_unified_final_v1_q_learning_seed43\\config.json",
+        "evaluation_log_path": "evaluation_logs\\final\\q_learning_unified_final_v1_q_learning_seed43\\q_learning_seed43_evaluation.csv",
+        "metrics_path": "metrics\\final\\q_learning_unified_final_v1_q_learning_seed43\\q_learning_metrics.csv"
+    },
+    {
+        "algorithm": "q_learning",
+        "seed": 44,
+        "run_id": "q_learning_unified_final_v1_q_learning_seed44",
+        "configuration_id": "37e4c8138b505259cca2b171af421acf42a2bdc3b0b866999aec9ceb9ea3aa4f",
+        "model_path": "models\\final\\q_learning_unified_final_v1_q_learning_seed44\\q_learning_seed44.npz",
+        "training_log_path": "training_logs\\final\\q_learning_unified_final_v1_q_learning_seed44\\q_learning_seed44_training.csv",
+        "config_path": "metrics\\final\\q_learning_unified_final_v1_q_learning_seed44\\config.json",
+        "evaluation_log_path": "evaluation_logs\\final\\q_learning_unified_final_v1_q_learning_seed44\\q_learning_seed44_evaluation.csv",
+        "metrics_path": "metrics\\final\\q_learning_unified_final_v1_q_learning_seed44\\q_learning_metrics.csv"
+    },
+    {
+        "algorithm": "q_learning",
+        "seed": 45,
+        "run_id": "q_learning_unified_final_v1_q_learning_seed45",
+        "configuration_id": "37e4c8138b505259cca2b171af421acf42a2bdc3b0b866999aec9ceb9ea3aa4f",
+        "model_path": "models\\final\\q_learning_unified_final_v1_q_learning_seed45\\q_learning_seed45.npz",
+        "training_log_path": "training_logs\\final\\q_learning_unified_final_v1_q_learning_seed45\\q_learning_seed45_training.csv",
+        "config_path": "metrics\\final\\q_learning_unified_final_v1_q_learning_seed45\\config.json",
+        "evaluation_log_path": "evaluation_logs\\final\\q_learning_unified_final_v1_q_learning_seed45\\q_learning_seed45_evaluation.csv",
+        "metrics_path": "metrics\\final\\q_learning_unified_final_v1_q_learning_seed45\\q_learning_metrics.csv"
+    },
+    {
+        "algorithm": "q_learning",
+        "seed": 46,
+        "run_id": "q_learning_unified_final_v1_q_learning_seed46",
+        "configuration_id": "37e4c8138b505259cca2b171af421acf42a2bdc3b0b866999aec9ceb9ea3aa4f",
+        "model_path": "models\\final\\q_learning_unified_final_v1_q_learning_seed46\\q_learning_seed46.npz",
+        "training_log_path": "training_logs\\final\\q_learning_unified_final_v1_q_learning_seed46\\q_learning_seed46_training.csv",
+        "config_path": "metrics\\final\\q_learning_unified_final_v1_q_learning_seed46\\config.json",
+        "evaluation_log_path": "evaluation_logs\\final\\q_learning_unified_final_v1_q_learning_seed46\\q_learning_seed46_evaluation.csv",
+        "metrics_path": "metrics\\final\\q_learning_unified_final_v1_q_learning_seed46\\q_learning_metrics.csv"
+    }
+]
