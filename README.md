@@ -6,49 +6,33 @@
 ![Reinforcement Learning](https://img.shields.io/badge/Reinforcement-Learning-orange)
 ![Pygame](https://img.shields.io/badge/Pygame-2D_Game-green)
 ![Tests](https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game/actions/workflows/tests.yml/badge.svg)
-![Status](https://img.shields.io/badge/Status-Under_Development-yellow)
+![Status](https://img.shields.io/badge/Status-Final_Delivery-yellow)
 
 ## 1. Project Overview
 
-S.O.S. (Self-Optimizing Survival) is a custom 2D survival game powered by Reinforcement Learning.
-
-The game features an autonomous robot that must navigate a challenging environment, avoid obstacles and hazards, collect batteries, and reach a safe destination while maximizing its cumulative reward.
-
-The project investigates how different Reinforcement Learning algorithms learn, optimize their decisions, and perform within the same environment.
+S.O.S. (Self-Optimizing Survival) is a custom 2D survival game powered by Reinforcement Learning. An autonomous robot navigates a grid, avoids obstacles and hazards, collects batteries, and reaches a safe destination while maximizing cumulative reward. The project compares three reinforcement learning algorithms in a shared environment using a unified training, evaluation, and experiment pipeline.
 
 ## 2. Project Objectives
 
-- Design and implement a custom 2D game environment.
-- Formulate the game as a Markov Decision Process (MDP).
-- Implement three Reinforcement Learning algorithms from scratch.
+- Design a custom 2D game and formulate it as a Markov Decision Process (MDP).
+- Implement three reinforcement learning algorithms from scratch.
 - Train and evaluate agents under consistent environmental conditions.
-- Compare algorithm performance, convergence, and learning efficiency.
+- Compare performance, convergence, learning efficiency, and variability.
 - Visualize agent behavior and experimental results.
 - Maintain a collaborative, tested, and documented codebase.
 
 ## 3. Game Environment
 
-The proposed environment is a 7×7 grid-based survival game.
-
-The robot interacts with the environment through four possible actions:
-
-- Move left.
-- Move down.
-- Move right.
-- Move up.
-
-### Environment Components
+The environment is a deterministic 7 × 7 GridWorld with a fixed start (0, 0), goal (6, 6), three collectible batteries, walls, and hazards. The encoded state space contains 392 states (49 positions × 8 battery masks), including wall and unreachable states. Four actions are available: left (0), down (1), right (2), and up (3). Episodes end at the goal or are truncated at 100 steps.
 
 | Component | Description |
 |---|---|
-| Robot | The learning agent navigating the environment |
-| Empty Cell | A traversable position |
-| Wall | An obstacle that blocks movement |
-| Hazard | A dangerous cell that penalizes the agent |
-| Battery | A collectible that provides a positive reward |
-| Safe Exit | The final destination and terminal goal |
-
-### Proposed Reward System
+| Robot | Learning agent |
+| Empty cell | Traversable position |
+| Wall | Blocks movement |
+| Hazard | Penalizes the agent |
+| Battery | Collectible with a positive reward, collected once per episode |
+| Safe exit | Terminal goal |
 
 | Event | Reward |
 |---|---:|
@@ -58,126 +42,76 @@ The robot interacts with the environment through four possible actions:
 | Invalid movement or collision | -5 |
 | Normal movement | -1 |
 
-The reward system encourages the agent to reach the safe exit efficiently while collecting useful resources and avoiding dangerous locations.
+See [Environment Design](docs/environment_design.md) and [System Interfaces](docs/interfaces.md) for the environment contract.
 
 ## 4. Reinforcement Learning Algorithms
 
-Three Reinforcement Learning approaches will be implemented from scratch and evaluated using the same game environment.
-
-| Algorithm | Category | Learning Approach |
+| Algorithm | CLI identifier | Approach |
 |---|---|---|
-| Policy Iteration | Dynamic Programming | Model-based |
-| Q-Learning | Temporal Difference Learning | Model-free, value-based |
-| REINFORCE | Policy Gradient | Model-free, policy-based |
+| Policy Iteration | `policy_iteration` | Model-based dynamic programming |
+| Q-Learning | `q_learning` | Model-free, off-policy temporal difference learning |
+| REINFORCE | `reinforce` | Model-free, on-policy Monte Carlo policy gradient |
 
-### Policy Iteration
-
-Policy Iteration finds an optimal policy through repeated policy evaluation and policy improvement using the known environment transition model.
-
-### Q-Learning
-
-Q-Learning learns optimal action values through interaction with the environment using temporal difference updates and an exploration strategy.
-
-### REINFORCE
-
-REINFORCE directly optimizes a parameterized policy using gradients estimated from complete episode returns.
+Policy Iteration alternates policy evaluation and improvement using the known MDP. Q-Learning updates tabular action values through interaction and epsilon-greedy exploration. REINFORCE updates a parameterized policy using discounted episode returns. All three expose shared training, action selection, and model persistence interfaces.
 
 ## 5. Evaluation Metrics
 
-The algorithms will be compared using:
+The shared metrics implementation (`evaluation/metrics.py`) computes undiscounted episode reward, success rate, episode length, successful episode length, battery collection, hazard encounters, termination and truncation rates, and training time. Learning curves use complete trailing windows; algorithm-specific convergence diagnostics retain their native progress axes.
 
-- Average cumulative reward.
-- Success rate.
-- Average episode length.
-- Convergence behavior.
-- Training or planning time.
-- Learning efficiency.
-- Performance variability across independent runs.
-
-Evaluation episodes will be separated from training and model selection.
-
-Experimental results will be presented through comparative tables, learning curves, policy visualizations, and performance plots.
+Final comparisons use equally weighted independent training runs, reporting mean, sample standard deviation (ddof=1), and valid run count. Undefined metrics remain missing rather than becoming zero. Evaluation uses deterministic action selection without training updates.
 
 ## 6. Technologies and Tools
 
-| Technology | Purpose |
-|---|---|
-| Python 3.11 | Core programming language |
-| NumPy | Numerical computations and RL implementations |
-| Gymnasium | Environment interface |
-| Pygame | Game visualization |
-| Matplotlib | Experimental plots and visualizations |
-| Pandas | Experimental data processing |
-| Pytest | Automated testing |
-| Git | Version control |
-| GitHub | Team collaboration |
-| GitHub Actions | Continuous Integration and automated testing |
+Python 3.11 is the supported setup and CI baseline. Dependencies are pinned in `requirements.txt`.
 
-## 7. Project Structure
+| Technology | Version / purpose |
+|---|---|
+| NumPy | 2.4.6 — numerical computations |
+| Gymnasium | 1.4.0 — environment interface |
+| Pygame | 2.6.1 — visualization |
+| Matplotlib | 3.11.2 — plots |
+| Pandas | 3.1.1 — data processing |
+| Pytest | 9.2.0 — automated tests |
+| Git / GitHub | Version control and collaboration |
+| GitHub Actions | Continuous integration |
+
+## 7. Repository Structure
 
 ```text
 SOS-Self-Optimizing-Survival-Game/
-│
-├── .github/
-│   ├── workflows/
-│   │   └── tests.yml
-│   ├── ISSUE_TEMPLATE/
-│   │   └── task.md
-│   └── pull_request_template.md
-│
+├── .github/                 # CI, issue and PR templates
+├── agents/                  # Base agent and three RL implementations
+│   ├── base_agent.py
+│   ├── policy_iteration.py
+│   ├── q_learning.py
+│   └── reinforce.py
 ├── environment/
-│   ├── __init__.py
 │   ├── gridworld.py
 │   ├── maps.py
 │   ├── mdp.py
 │   ├── state_encoder.py
 │   └── visualization.py
-│
-├── agents/
-│   ├── __init__.py
-│   ├── base_agent.py
-│   ├── policy_iteration.py
-│   ├── q_learning.py
-│   └── reinforce.py
-│
 ├── training/
-│   ├── __init__.py
 │   └── train.py
-│
 ├── evaluation/
-│   ├── __init__.py
 │   ├── evaluate.py
 │   ├── metrics.py
 │   └── plots.py
-│
 ├── experiments/
-│   ├── __init__.py
-│   └── run_experiments.py
-│
+│   ├── run_experiments.py
+│   ├── validate_results.py
+│   ├── compare_results.py
+│   ├── policy_iteration/    # Configurations and experiment script
+│   ├── q_learning/          # Experiment configurations
+│   └── reinforce/           # Configurations and technical analysis
 ├── results/
+│   ├── models/
 │   ├── training_logs/
 │   ├── evaluation_logs/
 │   ├── metrics/
-│   ├── figures/
-│   └── models/
-│
-├── assets/
-│   └── images/
-│
-├── tests/
-│   ├── conftest.py
-│   ├── test_setup.py
-│   ├── test_environment.py
-│   ├── test_state_encoder.py
-│   ├── test_mdp.py
-│   ├── test_policy_iteration.py
-│   ├── test_q_learning.py
-│   ├── test_reinforce.py
-│   ├── test_training.py
-│   ├── test_evaluation.py
-│   ├── test_visualization.py
-│   └── test_integration.py
-│
+│   └── figures/
+├── assets/images/
+├── tests/                   # Unit, integration and results tests
 ├── docs/
 │   ├── environment_design.md
 │   ├── algorithm_design.md
@@ -186,74 +120,258 @@ SOS-Self-Optimizing-Survival-Game/
 │   ├── diagrams/
 │   ├── report/
 │   └── presentation/
-│
 ├── config.py
 ├── main.py
 ├── requirements.txt
 ├── pytest.ini
-├── CONTRIBUTIONS.md
 ├── CONTRIBUTING.md
-├── README.md
-└── .gitignore
+├── CONTRIBUTIONS.md
+└── README.md
 ```
+
+Each results category has `validation/` and `final/` subdirectories. Package initialization files and individual assets are omitted from this overview for readability.
 
 ## 8. Installation and Setup
 
-### Clone the Repository
+Install Git and Python 3.11, or use Conda. Access to a private repository requires an accepted collaborator invitation.
 
 ```bash
 git clone https://github.com/MennaAbdoo/SOS-Self-Optimizing-Survival-Game.git
 cd SOS-Self-Optimizing-Survival-Game
 ```
 
-Access to the private repository requires an accepted collaborator invitation.
+Choose one environment setup method.
 
-### Create a Virtual Environment
+**Conda (Windows PowerShell or a Conda-enabled shell):**
 
 ```bash
-python -m venv .venv
+conda create -n sos_game python=3.11 -y
+conda activate sos_game
 ```
 
-### Activate the Virtual Environment
-
-Windows PowerShell:
+**Virtual environment (Windows PowerShell):**
 
 ```powershell
+py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-Linux or macOS:
+**Virtual environment (Linux/macOS):**
 
 ```bash
+python3.11 -m venv .venv
 source .venv/bin/activate
 ```
 
-### Install Dependencies
+Install and verify dependencies inside the activated environment:
 
 ```bash
+python --version
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-```
-
-### Run Automated Tests
-
-```bash
+python -m pip check
 python -m pytest -v
 ```
 
-### Run the Game
+Run commands from the repository root. Training, evaluation, and plotting are headless; graphical demonstrations require a working display.
 
-The planned application entry point is:
+## 9. Command-Line Interface
 
 ```bash
-python main.py
+python main.py --help
+python main.py train --help
+python main.py evaluate --help
+python main.py experiment --help
+python main.py plot --help
+python main.py demo --help
 ```
 
-Game execution and training commands will be available after the corresponding modules are implemented.
+The following examples use a separate `local_results` directory for new experiments. Use fresh run and experiment IDs on repeated execution; existing artifacts are not overwritten. The official dataset remains in `results/`.
 
-## 9. Team Members and Personal Branches
+### 9.1 Train an agent
 
-Each team member has a dedicated personal branch for development.
+```bash
+python main.py train --algorithm q_learning --seed 42 --mode validation --episodes 5000 --run-id readme_q_train --results-dir local_results
+python main.py train --algorithm policy_iteration --seed 42 --mode validation --run-id readme_pi_train --results-dir local_results
+python main.py train --algorithm reinforce --seed 42 --mode validation --episodes 5000 --run-id readme_r_train --results-dir local_results
+```
+
+Training saves a model, training CSV, and configuration JSON. `--hyperparameters` accepts a JSON configuration file; individual training uses the algorithm's parameter mapping. Policy Iteration uses its convergence tolerance and iteration/sweep caps rather than an episode budget.
+
+### 9.2 Evaluate a saved model
+
+After running the Q-Learning training example above:
+
+```bash
+python main.py evaluate --algorithm q_learning --seed 42 --mode validation --model local_results/models/validation/readme_q_train/q_learning_seed42.npz --config local_results/metrics/validation/readme_q_train/config.json --episodes 50 --run-id readme_q_train --results-dir local_results
+```
+
+Use matching algorithm, seed, mode, model, and configuration. Evaluation saves episode logs and run metrics. Final evaluation requires 100 episodes and model integrity verification.
+
+### 9.3 Run a quick integration experiment
+
+```bash
+python main.py experiment --mode validation --algorithms policy_iteration q_learning reinforce --seeds 42 --training-episodes 10 --evaluation-episodes 5 --experiment-id readme_smoke --results-dir local_results --plots --window 5
+```
+
+This is a smoke test, not a scientific benchmark. Low rewards or failed policies after ten episodes are expected possibilities.
+
+### 9.4 Run validation experiments
+
+```bash
+python main.py experiment --mode validation --algorithms q_learning --seeds 42 43 44 45 46 --training-episodes 5000 --evaluation-episodes 50 --hyperparameters experiments/q_learning/q_base.json --experiment-id readme_q_validation --results-dir local_results --plots --window 50
+```
+
+Experiment hyperparameter JSON files use algorithm identifiers as top-level keys. The checked-in configurations in `experiments/policy_iteration/`, `experiments/q_learning/`, and `experiments/reinforce/` provide the candidate settings. Compare validation results before freezing final settings.
+
+### 9.5 Run final experiments
+
+The following commands use the selected final configurations. They create new experiments outside the official dataset.
+
+```bash
+python main.py experiment --mode final --algorithms policy_iteration --seeds 42 43 44 45 46 --training-episodes 5000 --evaluation-episodes 100 --hyperparameters experiments/policy_iteration/pi_final.json --experiment-id readme_pi_final --results-dir local_results --plots --window 50
+python main.py experiment --mode final --algorithms q_learning --seeds 42 43 44 45 46 --training-episodes 5000 --evaluation-episodes 100 --hyperparameters experiments/q_learning/q_final.json --experiment-id readme_q_final --results-dir local_results --plots --window 50
+python main.py experiment --mode final --algorithms reinforce --seeds 42 43 44 45 46 --training-episodes 5000 --evaluation-episodes 100 --hyperparameters experiments/reinforce/reinforce_final.json --experiment-id readme_r_final --results-dir local_results --plots --window 50
+```
+
+Final mode requires the predefined seeds, explicit hyperparameters, and fixed experiment budgets. The 5000-episode budget applies to Q-Learning and REINFORCE; Policy Iteration stops according to its own convergence criteria and caps.
+
+### 9.6 Plot an existing experiment
+
+Create an experiment without `--plots`, then generate its figures:
+
+```bash
+python main.py experiment --mode validation --algorithms q_learning --seeds 42 --training-episodes 100 --evaluation-episodes 5 --experiment-id readme_plot_example --results-dir local_results
+python main.py plot --mode validation --experiment-id readme_plot_example --results-dir local_results --window 50
+```
+
+Plotting requires a completed experiment and an unused figure output directory.
+
+### 9.7 Demonstrate trained policies
+
+Replay the saved official seed-42 policies with Pygame (no retraining):
+
+```bash
+python main.py demo --algorithm policy_iteration --seed 42 --model results/models/final/pi_final_v1_policy_iteration_seed42/policy_iteration_seed42.npz --config results/metrics/final/pi_final_v1_policy_iteration_seed42/config.json --episodes 1 --fps 5
+python main.py demo --algorithm q_learning --seed 42 --model results/models/final/q_learning_unified_final_v1_q_learning_seed42/q_learning_seed42.npz --config results/metrics/final/q_learning_unified_final_v1_q_learning_seed42/config.json --episodes 1 --fps 5
+python main.py demo --algorithm reinforce --seed 42 --model results/models/final/reinforce_final_v1_reinforce_seed42/reinforce_seed42.npz --config results/metrics/final/reinforce_final_v1_reinforce_seed42/config.json --episodes 1 --fps 5
+```
+
+Close the Pygame window to stop a demonstration. To observe an unsuccessful REINFORCE policy, use seed 43 and the corresponding seed-43 model and configuration paths.
+
+### 9.8 Validate the official results
+
+```bash
+python -m experiments.validate_results
+```
+
+The validator checks the official experiment inventory, manifests, completion markers, configurations, model hashes, raw logs, run metrics, aggregate statistics, and final configuration matches against validation candidates. It expects the official dataset, not an arbitrary smoke-test directory. `--results-dir` selects another root containing that dataset.
+
+### 9.9 Regenerate the final comparison
+
+```bash
+python -m experiments.compare_results --comparison-id readme_comparison
+```
+
+This validates the official dataset and regenerates final comparison tables and figures without retraining. It writes new comparison directories under `results/metrics/final/` and `results/figures/final/`. Choose an unused ID; do not reuse `comparison_v1`. Use `--results-dir` to select another copy of the official dataset if needed.
+
+## 10. Experimental Protocol
+
+| Setting | Official protocol |
+|---|---|
+| Seeds | 42, 43, 44, 45, 46 |
+| Discount factor | 0.9 |
+| Maximum episode length | 100 steps |
+| Q-Learning / REINFORCE training | 5000 episodes per run |
+| Policy Iteration | Convergence or configured caps |
+| Validation evaluation | 50 episodes per run |
+| Final evaluation | 100 episodes per run |
+| Moving window | 50 episodes |
+| Rendering during training/evaluation | Disabled |
+
+Selected final settings: PI theta=1e-8, max evaluation sweeps=1000, max policy iterations=100; Q-Learning learning rate=0.2, epsilon start=1, minimum=0.01, decay=0.995; REINFORCE learning rate=0.005.
+
+The official dataset contains 12 validation experiments (60 runs) and three final experiments (15 runs). Final comparisons exclude validation runs. See [Experiment Protocol](docs/experiment_protocol.md) for the methodology.
+
+## 11. Results and Output Locations
+
+`<mode>` is `validation` or `final`; `<run_id>` identifies one training run; `<experiment_id>` identifies a multi-seed experiment. Experiment-generated run IDs follow `<experiment_id>_<algorithm>_seed<seed>`.
+
+| Artifact | Path relative to results root |
+|---|---|
+| Model | `models/<mode>/<run_id>/<algorithm>_seed<seed>.npz` |
+| Training log | `training_logs/<mode>/<run_id>/<algorithm>_seed<seed>_training.csv` |
+| Evaluation log | `evaluation_logs/<mode>/<run_id>/<algorithm>_seed<seed>_evaluation.csv` |
+| Run configuration | `metrics/<mode>/<run_id>/config.json` |
+| Run metrics | `metrics/<mode>/<run_id>/<algorithm>_metrics.csv` |
+| Experiment metadata and tables | `metrics/<mode>/<experiment_id>/` |
+| Experiment figures | `figures/<mode>/<experiment_id>/` |
+| Cross-algorithm tables | `metrics/final/<comparison_id>/` |
+| Cross-algorithm figures | `figures/final/<comparison_id>/` |
+
+Experiment metadata directories contain `experiment_config.json`, `run_summaries.csv`, `comparative_metrics.csv`, `aggregate_metrics.json`, `run_artifacts.json`, and `completion.json`. A completion marker is written only after successful experiment completion. Failed runs can leave partial artifacts; use a new ID rather than overwriting them.
+
+Official final experiment IDs:
+
+- `pi_final_v1`
+- `q_learning_unified_final_v1`
+- `reinforce_final_v1`
+
+The official comparison is available in [comparison metrics](results/metrics/final/comparison_v1/) and [comparison figures](results/figures/final/comparison_v1/). Its metrics directory contains `run_summaries.csv`, `comparative_metrics.csv`, `aggregate_metrics.json`, `comparison_config.json`, and `completion.json`. The figures directory contains six comparative plots and six learning/convergence plots.
+
+## 12. Final Experimental Results
+
+Mean ± sample standard deviation across five training runs per algorithm (100 evaluation episodes per run).
+
+| Metric | Policy Iteration | Q-Learning | REINFORCE |
+|---|---:|---:|---:|
+| Episode reward | 121 ± 0 | 121 ± 0 | -43 ± 91.68 |
+| Success rate (%) | 100 ± 0 | 100 ± 0 | 20 ± 44.72 |
+| Episode steps | 12 ± 0 | 12 ± 0 | 82.4 ± 39.35 |
+| Recorded training time (s) | 0.0187 ± 0.0008 | 1.6375 ± 0.2797 | 25.0068 ± 9.4527 |
+| Batteries collected | 2 ± 0 | 2 ± 0 | 1.2 ± 0.4472 |
+| Hazard encounters | 0 ± 0 | 0 ± 0 | 0 ± 0 |
+| Truncation rate (%) | 0 ± 0 | 0 ± 0 | 80 ± 44.72 |
+
+PI and Q-Learning achieved identical observed final task performance across all tested seeds. REINFORCE succeeded only for seed 42. All successful final episodes reached the goal in 12 steps. These observations do not establish global optimality or generalization to unseen maps.
+
+[Reward comparison](results/figures/final/comparison_v1/mean_episode_reward.png) · [Success rate](results/figures/final/comparison_v1/success_rate_percent.png) · [Learning curves](results/figures/final/comparison_v1/moving_mean_episode_reward.png)
+
+## 13. Testing and Continuous Integration
+
+```bash
+python -m pytest -v
+python -m pytest tests/test_metrics.py -v
+python -m pytest tests/test_training.py tests/test_evaluation.py tests/test_integration.py -v
+python -m pytest tests/test_experiments.py tests/test_plots.py -v
+python -m pytest tests/test_results_validation.py tests/test_results_comparison.py -v
+```
+
+The suite covers setup, environment, state encoding, MDP, base agent, all algorithms, visualization, training, evaluation, metrics, experiment automation, plotting, integration, saved-results validation, and final comparison. GitHub Actions (`.github/workflows/tests.yml`) runs tests on branch pushes and pull requests targeting main using Python 3.11 and headless rendering settings.
+
+For headless testing on Windows PowerShell when a display is unavailable:
+
+```powershell
+$env:SDL_VIDEODRIVER = "dummy"
+$env:SDL_AUDIODRIVER = "dummy"
+$env:MPLBACKEND = "Agg"
+python -m pytest -v
+```
+
+Use a normal display environment for Pygame demos (remove the dummy SDL settings first).
+
+## 14. Reproducibility and Experimental Limitations
+
+Saved models, raw logs, configuration identifiers, seeds, hyperparameters, source/software metadata, and SHA-256 model hashes support traceability. The official results were validated, and the integrated pipeline and comparison regeneration were verified in a fresh clone. This is not a claim that all final models were independently retrained from scratch.
+
+- The environment and final action selection are deterministic; repeated evaluation episodes are not independent training trials.
+- Five training seeds and a limited hyperparameter search constrain generalization.
+- Training time measures the training call, excluding evaluation, plotting, and serialization. Hardware and software environments differ, so recorded times are descriptive rather than controlled speed benchmarks.
+- PI iterations and model-free episodes are different work units; equal episode budgets need not imply equal environment interactions.
+- Final source metadata reports dirty working trees. Generated artifacts may explain this, but clean source snapshots cannot be confirmed from that flag alone.
+- Empirical stabilization and successful paths do not prove global optimality or performance on unseen environments.
+
+## 15. Team Members and Personal Branches
 
 | ID | Team Member | Personal Branch |
 |---|---|---|
@@ -263,24 +381,9 @@ Each team member has a dedicated personal branch for development.
 | S04 | Menna Osama | `menna-osama` |
 | S05 | Catherine | `catherine` |
 
-### Branching Structure
+The `main` branch represents the stable integrated project. Personal branches are maintained throughout the project and should not be deleted after merging.
 
-```text
-main
-├── menna-abdo
-├── maryam
-├── mennatullah
-├── menna-osama
-└── catherine
-```
-
-The `main` branch represents the stable and integrated version of the project.
-
-Personal branches are maintained throughout the project and should not be deleted after merging.
-
-## 10. Development Workflow
-
-All team members must follow the agreed development workflow.
+## 16. Development Workflow
 
 ```mermaid
 flowchart TD
@@ -299,9 +402,7 @@ flowchart TD
     K --> L[Synchronize Personal Branch]
 ```
 
-### Start Working on Your Branch
-
-Replace `YOUR-BRANCH` with your assigned personal branch.
+Replace `YOUR-BRANCH` with your assigned branch.
 
 ```bash
 git fetch origin
@@ -310,40 +411,19 @@ git pull origin YOUR-BRANCH
 git merge origin/main
 ```
 
-### Commit and Push Changes
-
-After implementing your assigned task:
+After implementing an assigned task, run tests, inspect changes, stage only intended files, commit, and push.
 
 ```bash
 python -m pytest -v
 git status
-git add <changed-files>
-git commit -m "Describe the implemented task"
+git add README.md
+git commit -m "docs: update project documentation"
 git push origin YOUR-BRANCH
 ```
 
-### Create a Pull Request
+Create a pull request with base `main` and compare your personal branch. Include a description, related tasks, and test results. All tests must pass, at least one other team member must approve, conflicts and review comments must be resolved, and relevant documentation and contribution records must be updated. Direct pushes to `main` are not allowed during team development.
 
-On GitHub, create a Pull Request using:
-
-- Base branch: `main`
-- Compare branch: your personal branch
-
-Every Pull Request must include a clear description of the changes, related tasks, and testing results.
-
-### Merge Requirements
-
-The team follows these requirements before merging:
-
-- All automated tests must pass.
-- At least one other team member must approve the Pull Request.
-- All merge conflicts must be resolved.
-- All review comments must be addressed.
-- Relevant documentation and contribution records must be updated.
-
-Direct pushes to `main` are not allowed during team development.
-
-### Synchronize After Merging
+After merging:
 
 ```bash
 git fetch origin
@@ -352,72 +432,39 @@ git merge origin/main
 git push origin YOUR-BRANCH
 ```
 
-## 11. Continuous Integration and Testing
-
-GitHub Actions is used to automatically validate the project.
-
-The testing workflow is configured to run when:
-
-- Changes are pushed to any personal branch.
-- A Pull Request targets `main`.
-- Changes are pushed or merged into `main`.
-
-### Testing Strategy
-
-| Testing Category | Purpose |
-|---|---|
-| Setup Testing | Verify dependencies and package imports |
-| Environment Testing | Validate movement, rewards, obstacles, and termination |
-| State Encoding Testing | Verify state representation and conversion |
-| MDP Testing | Validate transition probabilities and rewards |
-| Algorithm Testing | Verify learning and policy update rules |
-| Training Testing | Validate the training pipeline |
-| Evaluation Testing | Verify metrics and evaluation behavior |
-| Visualization Testing | Validate game rendering |
-| Integration Testing | Verify interaction between project components |
-
-Functional tests will be added alongside the implementation of each component.
-
-## 12. Project Documentation
+## 17. Project Documentation
 
 | Document | Description |
 |---|---|
-| [Environment Design](docs/environment_design.md) | Game rules, states, actions, rewards, and transitions |
-| [Algorithm Design](docs/algorithm_design.md) | Reinforcement Learning algorithm designs |
-| [System Interfaces](docs/interfaces.md) | Shared interfaces and integration requirements |
-| [Experiment Protocol](docs/experiment_protocol.md) | Training and evaluation methodology |
-| [Contributing Guidelines](CONTRIBUTING.md) | Development workflow and collaboration rules |
-| [Team Contributions](CONTRIBUTIONS.md) | Individual contributions and review records |
+| [Environment Design](docs/environment_design.md) | Game rules and transitions |
+| [Algorithm Design](docs/algorithm_design.md) | RL algorithm designs |
+| [System Interfaces](docs/interfaces.md) | Shared integration contracts |
+| [Experiment Protocol](docs/experiment_protocol.md) | Experimental methodology |
+| [Diagrams](docs/diagrams/) | Environment and algorithm visualizations |
+| [Report contributions](docs/report/) | Technical report material |
+| [Presentation contributions](docs/presentation/) | Slide material |
+| [Contributing Guidelines](CONTRIBUTING.md) | Collaboration rules |
+| [Team Contributions](CONTRIBUTIONS.md) | Individual contributions and reviews |
 
-## 13. Project Roadmap
+## 18. Project Roadmap
 
-- [x] Create GitHub repository.
-- [x] Establish project directory structure.
-- [x] Configure Python virtual environment.
-- [x] Install project dependencies.
-- [x] Configure Pytest.
-- [x] Pass initial setup tests.
-- [x] Configure initial GitHub Actions workflow.
-- [x] Create personal branches.
-- [ ] Finalize CI configuration for personal branches.
-- [ ] Invite all team members.
-- [ ] Configure main branch protection.
-- [ ] Finalize game environment design.
-- [ ] Define shared system interfaces.
-- [ ] Implement game environment.
-- [ ] Implement Policy Iteration.
-- [ ] Implement Q-Learning.
-- [ ] Implement REINFORCE.
-- [ ] Implement training pipeline.
-- [ ] Implement evaluation pipeline.
-- [ ] Implement game visualization.
-- [ ] Complete functional and integration testing.
-- [ ] Conduct comparative experiments.
-- [ ] Analyze and visualize experimental results.
+- [x] Repository, dependencies, personal branches, and CI setup.
+- [x] Environment design and shared interfaces.
+- [x] GridWorld, MDP, state encoding, and visualization.
+- [x] Policy Iteration, Q-Learning, and REINFORCE implementations.
+- [x] Unified training, evaluation, and experiment pipelines.
+- [x] Functional and integration testing.
+- [x] Validation and final comparative experiments.
+- [x] Automated results validation and comparative figures.
+- [x] Fresh clone verification and trained-policy demonstrations.
+- [ ] Final team review and metrics confirmation.
+- [ ] Final documentation and contribution records.
 - [ ] Complete final project report.
-- [ ] Prepare final presentation and demonstration.
+- [ ] Complete final presentation.
 
-## 14. Academic Information
+Repository administration settings, including branch protection, should be confirmed by the repository owner.
+
+## 19. Academic Information
 
 | Information | Details |
 |---|---|
@@ -428,13 +475,9 @@ Functional tests will be added alongside the implementation of each component.
 | Project Type | Reinforcement Learning Game |
 | Team Size | 5 Members |
 
-## 15. Project Status
+## 20. Project Status
 
-**Under Development**
-
-The repository structure, development environment, personal branches, and initial testing infrastructure have been established.
-
-Game implementation, Reinforcement Learning algorithms, functional testing, and experimental evaluation will be completed collaboratively throughout the project.
+**Final delivery in progress.** The integrated implementation, official experiments, automated verification, and comparative results are available. Final team review, documentation, report, and presentation remain part of the delivery process.
 
 ---
 
