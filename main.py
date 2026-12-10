@@ -398,6 +398,16 @@ def handle_demo(args):
 
     print("Completed demo episodes:", len(completed))
 
+def handle_play(args):
+    """Launch the graphical algorithm selection menu."""
+
+    from game_menu import launch_menu
+
+    launch_menu(
+        demo_handler=handle_demo,
+        results_dir=args.results_dir,
+        fps=args.fps,
+    )
 
 def add_algorithm_argument(parser):
     parser.add_argument(
@@ -602,6 +612,22 @@ def build_parser():
     )
 
     demo.set_defaults(handler=handle_demo)
+
+    # Graphical main menu
+    play = commands.add_parser(
+        "play",
+        help="Launch the graphical game menu.",
+    )
+
+    add_results_argument(play)
+
+    play.add_argument(
+        "--fps",
+        type=positive_integer,
+        default=DEFAULT_RENDER_FPS,
+    )
+
+    play.set_defaults(handler=handle_play)
 
     return parser
 

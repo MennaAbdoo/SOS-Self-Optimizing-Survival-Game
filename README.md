@@ -112,6 +112,7 @@ SOS-Self-Optimizing-Survival-Game/
 │   └── figures/
 ├── assets/images/
 ├── tests/                   # Unit, integration and results tests
+│   ├── test_game_menu.py
 ├── docs/
 │   ├── environment_design.md
 │   ├── algorithm_design.md
@@ -122,6 +123,7 @@ SOS-Self-Optimizing-Survival-Game/
 │   └── presentation/
 ├── config.py
 ├── main.py
+├── game_menu.py
 ├── requirements.txt
 ├── pytest.ini
 ├── CONTRIBUTING.md
@@ -184,6 +186,7 @@ python main.py evaluate --help
 python main.py experiment --help
 python main.py plot --help
 python main.py demo --help
+python main.py play --help
 ```
 
 The following examples use a separate `local_results` directory for new experiments. Use fresh run and experiment IDs on repeated execution; existing artifacts are not overwritten. The official dataset remains in `results/`.
@@ -258,6 +261,50 @@ python main.py demo --algorithm reinforce --seed 42 --model results/models/final
 ```
 
 Close the Pygame window to stop a demonstration. To observe an unsuccessful REINFORCE policy, use seed 43 and the corresponding seed-43 model and configuration paths.
+
+
+#### Interactive Graphical Game Menu
+
+The S.O.S. system also provides an interactive Pygame main menu for selecting and replaying officially trained agents without manually specifying model and configuration paths.
+
+Launch the graphical menu:
+
+```bash
+python main.py play
+```
+
+Customize the simulation speed:
+
+```bash
+python main.py play --fps 10
+```
+
+The graphical menu supports:
+
+- Selection of Policy Iteration, Q-Learning, or REINFORCE.
+- Selection of training seeds from 42 to 46.
+- Automatic loading of the corresponding official final trained model.
+- SHA-256 model integrity verification before execution.
+- Deterministic policy execution using the shared GridWorld renderer.
+- Automatic return to the main menu after mission completion or interruption.
+- Algorithm, seed, and model identification in the terminal output.
+
+**Menu controls**
+
+| Control | Function |
+|---|---|
+| Mouse | Select algorithm, seed, or button |
+| Up / Down | Change algorithm |
+| Left / Right | Change training seed |
+| Enter | Start mission |
+| Escape during mission | Return to main menu |
+| Close mission window | Return to main menu |
+| Escape in main menu | Exit application |
+| Exit Game button | Exit application |
+
+The graphical menu reuses the existing saved-model demonstration pipeline. It does not retrain agents, modify trained models, or overwrite experimental results.
+
+All 15 official final models are available through the menu. Mission outcomes depend on the selected trained policy and seed, including the unsuccessful REINFORCE policies observed in the final experiments.
 
 ### 9.8 Validate the official results
 
@@ -359,6 +406,42 @@ python -m pytest -v
 ```
 
 Use a normal display environment for Pygame demos (remove the dummy SDL settings first).
+
+#### Graphical Menu Verification
+
+The graphical menu is covered by 105 additional automated tests in `tests/test_game_menu.py`.
+
+The tests cover:
+
+- Final model and configuration path resolution.
+- Input validation and missing-file handling.
+- Algorithm and seed selection.
+- Mouse and keyboard interactions.
+- Menu event handling and resource lifecycle management.
+- CLI integration.
+- SHA-256 integrity verification of all 15 official final models.
+- Headless execution of all 15 trained policies against their expected final outcomes.
+
+Run the graphical menu tests:
+
+```bash
+python -m pytest tests/test_game_menu.py -v
+```
+
+Latest local verification results:
+
+| Verification | Result |
+|---|---:|
+| Existing automated tests | 854 passed |
+| Graphical menu tests | 105 passed |
+| Full regression suite | 959 passed |
+| Official final model integrity | 15/15 passed |
+| Official final model execution | 15/15 passed |
+| Failed tests | 0 |
+
+Manual GUI testing also verified algorithm and seed selection, mission execution, keyboard and mouse controls, automatic menu reopening, and application exit.
+
+The full regression suite completed successfully in 70.73 seconds in the local development environment.
 
 ## 14. Reproducibility and Experimental Limitations
 
