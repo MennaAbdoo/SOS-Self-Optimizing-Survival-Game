@@ -8,6 +8,7 @@ import numpy as np
 
 from config import (
     START_POSITION,
+    BATTERY_REWARD,
     MAX_STEPS,
     NUM_ACTIONS,
     NUM_STATES,
@@ -20,6 +21,7 @@ from robustness.configs import (
     ALGORITHMS,
     CONDITIONS,
     EVALUATION_SEED_BASE,
+    MODIFIED_BATTERY_REWARD,
 )
 from robustness.variants.starting_states import sample_start_state
 from robustness.variants.stochastic_dynamics import stochastic_transition
@@ -83,6 +85,8 @@ class LiveRobustnessEpisode:
         self.algorithm = algorithm
         self.training_seed = int(training_seed)
         self.condition = condition
+        self.battery_reward = (MODIFIED_BATTERY_REWARD
+                               if condition == "modified_rewards" else BATTERY_REWARD)
         self.variant_name = VARIANT_LABELS[condition]
         self.algorithm_name = algorithm.replace("_", " ").title()
         self.render_fps = int(render_fps)

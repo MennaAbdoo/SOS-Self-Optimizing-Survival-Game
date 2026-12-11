@@ -6,6 +6,7 @@ import pygame
 
 from config import (
     DEFAULT_RENDER_FPS,
+    BATTERY_REWARD,
     GOAL_POSITION,
     GRID_SIZE,
     MAX_STEPS,
@@ -429,6 +430,8 @@ class GridWorldRenderer:
         hazard_encounters,
         terminated,
         truncated,
+        start_position=START_POSITION,
+        battery_reward=BATTERY_REWARD,
     ):
         """Draw right-hand telemetry HUD and visual legend."""
         panel_x = self.margin_left + self.grid_pixel_size + self.panel_gap
@@ -615,10 +618,10 @@ class GridWorldRenderer:
         legend_items = [
             ("robot", "Robot (Agent)", COLOR_ACCENT_CYAN),
             ("goal", "Safe Exit (+100)", COLOR_ACCENT_YELLOW),
-            ("battery", "Battery (+15)", COLOR_ACCENT_GREEN),
+            ("battery", f"Battery ({battery_reward:+g})", COLOR_ACCENT_GREEN),
             ("hazard", "Hazard (-20)", COLOR_ACCENT_RED),
             ("wall", "Wall (-5 collision)", COLOR_COORD_TEXT),
-            ("start", "Start Cell (0, 0)", COLOR_ACCENT_INDIGO),
+            ("start", f"Start Cell {start_position}", COLOR_ACCENT_INDIGO),
         ]
 
         for key, label_text, fallback_color in legend_items:
@@ -697,11 +700,13 @@ class GridWorldRenderer:
             hazard_encounters=hazard_encounters,
             terminated=terminated,
             truncated=truncated,
+            start_position=getattr(env, "start_position", START_POSITION),
+            battery_reward=getattr(env, "battery_reward", BATTERY_REWARD),
         )
 
         pygame.display.flip()
 
-        if self._clock is not None and render_fps > 0:
+        if process_events and self._clock is not None and render_fps > 0:
             self._clock.tick(render_fps)
 
         return True
