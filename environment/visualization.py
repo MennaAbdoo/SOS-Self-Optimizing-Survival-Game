@@ -273,21 +273,24 @@ class GridWorldRenderer:
         else:
             self._draw_fallback_icon(key, rect)
 
-    def _draw_header(self, algorithm_name):
+    def _draw_header(self, algorithm_name, variant_name=None):
         """Draw top title banner above the grid."""
         title_surf = self._fonts["title"].render(
             "S.O.S. — Self-Optimizing Survival", True, COLOR_TEXT_PRIMARY
         )
         self._screen.blit(title_surf, (self.margin_left, 14))
 
+        subtitle = f"7x7 GridWorld Live Simulation  |  Agent: {algorithm_name}"
+        if variant_name:
+            subtitle += f"  |  Variant: {variant_name}"
         subtitle_surf = self._fonts["subtitle"].render(
-            f"7x7 GridWorld Live Simulation  |  Agent: {algorithm_name}",
+            subtitle,
             True,
             COLOR_TEXT_MUTED,
         )
         self._screen.blit(subtitle_surf, (self.margin_left, 40))
 
-    def _draw_grid(self, robot_pos, battery_mask):
+    def _draw_grid(self, robot_pos, battery_mask, start_position=START_POSITION):
         """Draw the 7x7 survival grid, elements, trail, and robot."""
         grid_frame = pygame.Rect(
             self.margin_left - 3,
@@ -337,7 +340,7 @@ class GridWorldRenderer:
                     if (row + col) % 2 == 0
                     else COLOR_CELL_DARK
                 )
-                if pos == START_POSITION:
+                if pos == start_position:
                     base_color = COLOR_START_TINT
                 elif pos == GOAL_POSITION:
                     base_color = COLOR_GOAL_TINT
@@ -347,7 +350,7 @@ class GridWorldRenderer:
                 pygame.draw.rect(self._screen, base_color, rect)
                 pygame.draw.rect(self._screen, COLOR_GRID_LINE, rect, width=1)
 
-                if pos == START_POSITION:
+                if pos == start_position:
                     self._draw_element("start", rect)
                 elif pos == GOAL_POSITION:
                     self._draw_element("goal", rect)
@@ -636,7 +639,7 @@ class GridWorldRenderer:
             self._screen.blit(item_surf, (cursor_x + 32, cursor_y + 3))
             cursor_y += 29
 
-    def render(self, env):
+    def render(self, env, process_events=True):
         """Render the current environment state using Pygame.
 
         Args:
@@ -657,7 +660,7 @@ class GridWorldRenderer:
 
         self._ensure_initialized(algorithm_name=algorithm_name)
 
-        if not self._handle_events():
+        if process_events and not self._handle_events():
             self.close()
             return False
 
@@ -678,8 +681,12 @@ class GridWorldRenderer:
             self._trail.append(position)
 
         self._screen.fill(COLOR_BG)
-        self._draw_header(algorithm_name)
-        self._draw_grid(position, battery_mask)
+        self._draw_header(algorithm_name, getattr(env, "variant_name", None))
+        self._draw_grid(
+            position,
+            battery_mask,
+            start_position=getattr(env, "start_position", START_POSITION),
+        )
         self._draw_status_banner(terminated, truncated)
         self._draw_telemetry_panel(
             algorithm_name=algorithm_name,

@@ -1,0 +1,13 @@
+algorithm,condition,training_seeds,mean_return,return_sd_across_seeds,success_rate,success_rate_percent,success_sd_across_seeds
+policy_iteration,modified_rewards,5,101.0,0.0,1.0,100.0,0.0
+policy_iteration,original,5,121.0,0.0,1.0,100.0,0.0
+policy_iteration,starting_states,5,111.114,0.4589444410819253,1.0,100.0,0.0
+policy_iteration,stochastic_dynamics,5,100.298,1.2906858641822943,1.0,100.0,0.0
+q_learning,modified_rewards,5,101.0,0.0,1.0,100.0,0.0
+q_learning,original,5,121.0,0.0,1.0,100.0,0.0
+q_learning,starting_states,5,-204.346,91.97108067213303,0.28200000000000003,28.200000000000003,0.14515508947329406
+q_learning,stochastic_dynamics,5,102.756,1.8761742989392034,1.0,100.0,0.0
+reinforce,modified_rewards,5,-55.0,87.20665112249179,0.2,20.0,0.4472135954999579
+reinforce,original,5,-43.0,91.67878707749138,0.2,20.0,0.4472135954999579
+reinforce,starting_states,5,-384.076,121.3294845863939,0.18400000000000002,18.400000000000002,0.12759310326189266
+reinforce,stochastic_dynamics,5,-79.806,101.69060246650129,0.23,23.0,0.43451121964800865

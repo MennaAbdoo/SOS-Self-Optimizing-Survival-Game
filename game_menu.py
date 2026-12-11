@@ -49,6 +49,20 @@ ALGORITHM_COLORS = {
 
 ALGORITHMS = tuple(FINAL_EXPERIMENT_IDS)
 
+ENVIRONMENT_VARIANTS = (
+    "original",
+    "starting_states",
+    "stochastic_dynamics",
+    "modified_rewards",
+)
+
+VARIANT_LABELS = {
+    "original": "Original",
+    "starting_states": "Starting States",
+    "stochastic_dynamics": "Stochastic Dynamics",
+    "modified_rewards": "Modified Rewards",
+}
+
 WINDOW_WIDTH = 942
 WINDOW_HEIGHT = 656
 MENU_FPS = 60
@@ -102,11 +116,15 @@ def build_demo_arguments(
     seed,
     results_dir=RESULTS_DIR,
     fps=DEFAULT_RENDER_FPS,
+    condition="original",
 ):
     """Build arguments compatible with the existing demo handler."""
 
     if fps <= 0:
         raise ValueError("Render FPS must be positive.")
+
+    if condition not in ENVIRONMENT_VARIANTS:
+        raise ValueError(f"Unknown environment variant: {condition}")
 
     model_path, config_path = get_final_model_paths(
         algorithm,
@@ -131,6 +149,7 @@ def build_demo_arguments(
         config=config_path,
         episodes=1,
         fps=fps,
+        condition=condition,
     )
 
 
@@ -155,6 +174,7 @@ class GameMenu:
 
         self.selected_algorithm = "policy_iteration"
         self.selected_seed = SEED
+        self.selected_condition = "original"
 
         self.running = False
         self.screen = None
@@ -177,19 +197,29 @@ class GameMenu:
         self.seed_rects = {
             seed: pygame.Rect(
                 60 + index * 168,
-                430,
+                416,
                 150,
-                42,
+                38,
             )
             for index, seed in enumerate(EXPERIMENT_SEEDS)
         }
 
+        self.condition_rects = {
+            condition: pygame.Rect(
+                60 + index * 205,
+                484,
+                195,
+                34,
+            )
+            for index, condition in enumerate(ENVIRONMENT_VARIANTS)
+        }
+
         self.start_rect = pygame.Rect(
-            60, 548, 600, 48
+            60, 574, 600, 48
         )
 
         self.exit_rect = pygame.Rect(
-            676, 548, 206, 48
+            676, 574, 206, 48
         )
 
     def _initialize_display(self):
@@ -419,7 +449,7 @@ class GameMenu:
             "02 / SELECT TRAINING SEED",
             "heading",
             COLOR_TEXT_MUTED,
-            (60, 402),
+            (60, 390),
         )
 
         for seed, rect in self.seed_rects.items():
@@ -458,6 +488,43 @@ class GameMenu:
                 centered=True,
             )
 
+    def _draw_condition_options(self, mouse_position):
+        """Draw the four robustness environment variants."""
+
+        self._draw_text(
+            "03 / SELECT ENVIRONMENT VARIANT",
+            "heading",
+            COLOR_TEXT_MUTED,
+            (60, 462),
+        )
+
+        for condition, rect in self.condition_rects.items():
+            selected = condition == self.selected_condition
+            hovered = rect.collidepoint(mouse_position)
+
+            fill = (
+                COLOR_SELECTED
+                if selected
+                else COLOR_HOVER
+                if hovered
+                else COLOR_CARD_BG
+            )
+
+            self._draw_card(
+                rect,
+                fill,
+                COLOR_ACCENT_CYAN if selected else COLOR_PANEL_BORDER,
+                border_width=2 if selected else 1,
+            )
+
+            self._draw_text(
+                VARIANT_LABELS[condition],
+                "small",
+                COLOR_ACCENT_CYAN if selected else COLOR_TEXT_PRIMARY,
+                rect.center,
+                centered=True,
+            )
+
     def _draw_model_status(self):
         """Display availability of the selected final model."""
 
@@ -472,7 +539,7 @@ class GameMenu:
             and config_path.is_file()
         )
 
-        rect = pygame.Rect(60, 484, 822, 52)
+        rect = pygame.Rect(60, 522, 822, 48)
 
         self._draw_card(
             rect,
@@ -498,11 +565,12 @@ class GameMenu:
             (
                 f"{ALGORITHM_NAMES[self.selected_algorithm]}"
                 f" | Seed {self.selected_seed}"
-                " | Deterministic policy"
+                f" | {VARIANT_LABELS[self.selected_condition]}"
+                " | Frozen deterministic policy"
             ),
             "small",
             COLOR_TEXT_MUTED,
-            (rect.x + 14, rect.y + 29),
+            (rect.x + 14, rect.y + 27),
         )
 
     def _draw_buttons(self, mouse_position):
@@ -559,7 +627,7 @@ class GameMenu:
                 self.status_message,
                 "small",
                 self.status_color,
-                (WINDOW_WIDTH // 2, 614),
+                (WINDOW_WIDTH // 2, 628),
                 centered=True,
             )
 
@@ -567,7 +635,7 @@ class GameMenu:
             "ENTER: Start | ESC: Exit | In mission: ESC to return",
             "small",
             COLOR_TEXT_MUTED,
-            (WINDOW_WIDTH // 2, 638),
+            (WINDOW_WIDTH // 2, 648),
             centered=True,
         )
 
@@ -581,6 +649,7 @@ class GameMenu:
         self._draw_header()
         self._draw_algorithm_options(mouse_position)
         self._draw_seed_options(mouse_position)
+        self._draw_condition_options(mouse_position)
         self._draw_model_status()
         self._draw_buttons(mouse_position)
         self._draw_footer()
@@ -599,8 +668,17 @@ class GameMenu:
         self.selected_seed = seed
         self.status_message = ""
 
+    def _select_condition(self, condition):
+        """Update the selected robustness environment variant."""
+
+        if condition not in ENVIRONMENT_VARIANTS:
+            raise ValueError(f"Unknown environment variant: {condition}")
+
+        self.selected_condition = condition
+        self.status_message = ""
+
     def _start_mission(self):
-        """Launch the existing saved-policy demonstration."""
+        """Launch the selected frozen policy in live robustness simulation."""
 
         try:
             args = build_demo_arguments(
@@ -608,6 +686,7 @@ class GameMenu:
                 seed=self.selected_seed,
                 results_dir=self.results_dir,
                 fps=self.fps,
+                condition=self.selected_condition,
             )
 
         except (ValueError, OSError) as error:
@@ -637,17 +716,19 @@ class GameMenu:
             print("S.O.S. - STARTING MISSION")
             print(f"Algorithm: {ALGORITHM_NAMES[args.algorithm]}")
             print(f"Training seed: {args.seed}")
+            print(f"Environment: {VARIANT_LABELS[args.condition]}")
             print(f"Model: {args.model.name}")
             print("=" * 60)
 
             # Reuse the existing verified model loading pipeline.
-            self.demo_handler(args)
+            result = self.demo_handler(args)
 
-            self.status_message = (
-                "Mission view closed. Select another model or replay."
-            )
-
-            self.status_color = COLOR_ACCENT_GREEN
+            if isinstance(result, dict) and result.get("success"):
+                self.status_message = "Mission complete. Select another mission."
+                self.status_color = COLOR_ACCENT_GREEN
+            else:
+                self.status_message = "Mission ended. Select another mission."
+                self.status_color = COLOR_TEXT_MUTED
 
         except (
             ValueError,
@@ -684,6 +765,11 @@ class GameMenu:
         for seed, rect in self.seed_rects.items():
             if rect.collidepoint(position):
                 self._select_seed(seed)
+                return False
+
+        for condition, rect in self.condition_rects.items():
+            if rect.collidepoint(position):
+                self._select_condition(condition)
                 return False
 
         if self.start_rect.collidepoint(position):
