@@ -398,13 +398,47 @@ def handle_demo(args):
 
     print("Completed demo episodes:", len(completed))
 
+def handle_live_demo(args):
+    """Load a verified frozen model and run one live robustness episode."""
+
+    configuration = read_json(args.config)
+
+    validate_model_configuration(
+        configuration,
+        args.algorithm,
+        args.seed,
+    )
+    verify_model_integrity(
+        args.model,
+        configuration.get("model_sha256"),
+        required=(configuration["mode"] == "final"),
+    )
+
+    agent = create_agent(
+        algorithm=args.algorithm,
+        seed=args.seed,
+        hyperparameters=configuration["hyperparameters"],
+    )
+    agent.load(args.model)
+
+    from robustness.live_runner import run_live_episode
+
+    return run_live_episode(
+        agent=agent,
+        algorithm=args.algorithm,
+        seed=args.seed,
+        condition=args.condition,
+        render_fps=args.fps,
+    )
+
+
 def handle_play(args):
     """Launch the graphical algorithm selection menu."""
 
     from game_menu import launch_menu
 
     launch_menu(
-        demo_handler=handle_demo,
+        demo_handler=handle_live_demo,
         results_dir=args.results_dir,
         fps=args.fps,
     )

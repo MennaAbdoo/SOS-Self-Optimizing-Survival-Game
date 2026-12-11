@@ -1,0 +1,66 @@
+{
+    "experiment_name": "unseen_environment_robustness",
+    "experiment_version": "1.0",
+    "run_id": "20261211_040841",
+    "training_seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+    ],
+    "episodes_per_model": 100,
+    "max_steps": 100,
+    "conditions": [
+        "original",
+        "starting_states",
+        "stochastic_dynamics",
+        "modified_rewards"
+    ],
+    "algorithms": [
+        "policy_iteration",
+        "q_learning",
+        "reinforce"
+    ],
+    "evaluation_seed_base": 20261211,
+    "policy_mode": "deterministic",
+    "training_during_evaluation": false,
+    "replanning_during_evaluation": false,
+    "model_hashes_before": {
+        "results\\models\\final\\pi_final_v1_policy_iteration_seed42\\policy_iteration_seed42.npz": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03",
+        "results\\models\\final\\pi_final_v1_policy_iteration_seed43\\policy_iteration_seed43.npz": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03",
+        "results\\models\\final\\pi_final_v1_policy_iteration_seed44\\policy_iteration_seed44.npz": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03",
+        "results\\models\\final\\pi_final_v1_policy_iteration_seed45\\policy_iteration_seed45.npz": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03",
+        "results\\models\\final\\pi_final_v1_policy_iteration_seed46\\policy_iteration_seed46.npz": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03",
+        "results\\models\\final\\q_learning_unified_final_v1_q_learning_seed42\\q_learning_seed42.npz": "2541c3f954dd4bddf3e479e7f238a9f64982c888cf77b1799db58daa6901f385",
+        "results\\models\\final\\q_learning_unified_final_v1_q_learning_seed43\\q_learning_seed43.npz": "ec8fc05ffe56ea6ce2992c72ead3102fa98517771d914efb63085ec18412e7f8",
+        "results\\models\\final\\q_learning_unified_final_v1_q_learning_seed44\\q_learning_seed44.npz": "c2db7e26f8d7663fbb676b6ae0dc677bff0c47958f34d8791f2e248fc94dc69b",
+        "results\\models\\final\\q_learning_unified_final_v1_q_learning_seed45\\q_learning_seed45.npz": "2e6d04e0f8456ab8706a0dd89130edae1c58d77f2ed13a5d36cc6cc2f4006a0f",
+        "results\\models\\final\\q_learning_unified_final_v1_q_learning_seed46\\q_learning_seed46.npz": "097e8048d9c3051226a0e7a01209a506d39a01fbb4a0f438d70e62a78f419a7c",
+        "results\\models\\final\\reinforce_final_v1_reinforce_seed42\\reinforce_seed42.npz": "c1e135ec2369837d765d87fd0269181e1da00417e634ff3856ae95aab7ec1879",
+        "results\\models\\final\\reinforce_final_v1_reinforce_seed43\\reinforce_seed43.npz": "84c01ed025593adc9a1e9f6d16c8aa843b5bcc1b2d049395d0c17e9205909152",
+        "results\\models\\final\\reinforce_final_v1_reinforce_seed44\\reinforce_seed44.npz": "13b84a9907abdd16112c678998dd05fe07fc34fa804e01ea06d73a7cbc87ed1d",
+        "results\\models\\final\\reinforce_final_v1_reinforce_seed45\\reinforce_seed45.npz": "6aa61cbce6e48e145e76bb1e07ce2d0be4291c7833d89dccd9b6647d425b9675",
+        "results\\models\\final\\reinforce_final_v1_reinforce_seed46\\reinforce_seed46.npz": "777b99eda6e1db25421396213e66474fafd46076afee8a0af350472e8d199657"
+    },
+    "model_hashes_after": {
+        "results\\models\\final\\pi_final_v1_policy_iteration_seed42\\policy_iteration_seed42.npz": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03",
+        "results\\models\\final\\pi_final_v1_policy_iteration_seed43\\policy_iteration_seed43.npz": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03",
+        "results\\models\\final\\pi_final_v1_policy_iteration_seed44\\policy_iteration_seed44.npz": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03",
+        "results\\models\\final\\pi_final_v1_policy_iteration_seed45\\policy_iteration_seed45.npz": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03",
+        "results\\models\\final\\pi_final_v1_policy_iteration_seed46\\policy_iteration_seed46.npz": "8c6b3a9fc5844488ebb49a589fc817dd2ad83eae814b9254299a5d7c78eada03",
+        "results\\models\\final\\q_learning_unified_final_v1_q_learning_seed42\\q_learning_seed42.npz": "2541c3f954dd4bddf3e479e7f238a9f64982c888cf77b1799db58daa6901f385",
+        "results\\models\\final\\q_learning_unified_final_v1_q_learning_seed43\\q_learning_seed43.npz": "ec8fc05ffe56ea6ce2992c72ead3102fa98517771d914efb63085ec18412e7f8",
+        "results\\models\\final\\q_learning_unified_final_v1_q_learning_seed44\\q_learning_seed44.npz": "c2db7e26f8d7663fbb676b6ae0dc677bff0c47958f34d8791f2e248fc94dc69b",
+        "results\\models\\final\\q_learning_unified_final_v1_q_learning_seed45\\q_learning_seed45.npz": "2e6d04e0f8456ab8706a0dd89130edae1c58d77f2ed13a5d36cc6cc2f4006a0f",
+        "results\\models\\final\\q_learning_unified_final_v1_q_learning_seed46\\q_learning_seed46.npz": "097e8048d9c3051226a0e7a01209a506d39a01fbb4a0f438d70e62a78f419a7c",
+        "results\\models\\final\\reinforce_final_v1_reinforce_seed42\\reinforce_seed42.npz": "c1e135ec2369837d765d87fd0269181e1da00417e634ff3856ae95aab7ec1879",
+        "results\\models\\final\\reinforce_final_v1_reinforce_seed43\\reinforce_seed43.npz": "84c01ed025593adc9a1e9f6d16c8aa843b5bcc1b2d049395d0c17e9205909152",
+        "results\\models\\final\\reinforce_final_v1_reinforce_seed44\\reinforce_seed44.npz": "13b84a9907abdd16112c678998dd05fe07fc34fa804e01ea06d73a7cbc87ed1d",
+        "results\\models\\final\\reinforce_final_v1_reinforce_seed45\\reinforce_seed45.npz": "6aa61cbce6e48e145e76bb1e07ce2d0be4291c7833d89dccd9b6647d425b9675",
+        "results\\models\\final\\reinforce_final_v1_reinforce_seed46\\reinforce_seed46.npz": "777b99eda6e1db25421396213e66474fafd46076afee8a0af350472e8d199657"
+    },
+    "models_unchanged": true,
+    "total_episodes": 6000,
+    "total_failures": 1952
+}
