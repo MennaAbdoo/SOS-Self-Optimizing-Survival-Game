@@ -82,7 +82,7 @@ The following demonstrations showcase the trained agents under different experim
 
 Demonstrates all three Reinforcement Learning algorithms in the original game environment using Seed 42.
 
-<video src="assets/videos/demo_seed42.mp4" controls width="700"></video>
+[▶ Watch Demo 1](sha256:048cd3f5e4bbe6cef13034a8922eac90a2d358ba19141c58f28e4cf2c6e21309)
 
 
 
@@ -91,7 +91,7 @@ Demonstrates all three Reinforcement Learning algorithms in the original game en
 
 Demonstrates all three algorithms across the remaining four training seeds (43, 44, 45, and 46), using the original environment.
 
-<video src="assets/videos/demo_original_all_seeds.mp4" controls width="700"></video>
+[▶ Watch Demo 2](sha256:cfd0bf67f4b6bec009be402964832732c971b48bf5fce653a6a00ed1e9aa107f)
 
 
 
@@ -99,7 +99,7 @@ Demonstrates all three algorithms across the remaining four training seeds (43, 
 
 Demonstrates all three algorithms using Seed 42 across three modified environment configurations, showcasing their behavior under different game conditions.
 
-<video src="assets/videos/demo_modified_environments.mp4" controls width="700"></video>
+[▶ Watch Demo 3](sha256:c97f35697500b79d81b05eb270da61483172640c6f0e87e37410cfe021287dd8)
 
 
 
